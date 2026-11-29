@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { MeshStandardMaterial, Vector3, type MeshStandardMaterialParameters, type PerspectiveCamera } from "three";
+import InteractionCue from "./InteractionCue";
 import { getRadioUi, setRadioUi, useRadioUi } from "./aim";
 import { isTouchScreen } from "./Joystick";
 import { isMuted, radio, setMuted } from "./Sound";
@@ -153,11 +154,11 @@ export default function Radio() {
       {ui.near && (
         <Html position={[RADIO.at[0], RADIO.y + 0.15, RADIO.at[1]]} center zIndexRange={[20, 0]}>
           <div className="radio-hud" ref={hud}>
-            <button ref={left} className={`radio-pill left${ui.hover === "toggle" ? " aimed" : ""}${state.on ? " on" : ""}`} {...press(toggleRadio)}>
-              {!TOUCH && <kbd>T</kbd>}{state.on ? "Turn off" : "Turn on"}
+            <button ref={left} className={`radio-pill interaction-prompt left${ui.hover === "toggle" ? " aimed" : ""}${state.on ? " on" : ""}`} {...press(toggleRadio)}>
+              <InteractionCue control={TOUCH ? undefined : "T"} action={state.on ? "Turn off" : "Turn on"} />
             </button>
-            <a ref={right} className={`radio-pill right${ui.hover === "settings" ? " aimed" : ""}`} href={RADIO_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} onMouseDown={(e) => e.preventDefault()}>
-              {!TOUCH && <kbd>U</kbd>}Settings ↗
+            <a ref={right} className={`radio-pill interaction-prompt right${ui.hover === "settings" ? " aimed" : ""}`} href={RADIO_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} onMouseDown={(e) => e.preventDefault()}>
+              <InteractionCue control={TOUCH ? undefined : "U"} action="Settings ↗" />
             </a>
           </div>
         </Html>

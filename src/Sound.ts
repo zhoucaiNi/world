@@ -34,6 +34,7 @@ type Layer = keyof typeof LAYERS;
 const ALL = Object.keys(LAYERS) as Layer[];
 
 let ctx: AudioContext | null = null;
+let pausedAudio = false;
 let master: GainNode;
 let fireFilter: BiquadFilterNode;
 const gains = {} as Record<Layer, GainNode>;
@@ -95,6 +96,7 @@ async function load(c: AudioContext, layer: Layer, into: AudioNode) {
 }
 
 function start() {
+  if (pausedAudio) return;
   if (ctx) { void ctx.resume(); return; }
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
@@ -162,7 +164,7 @@ export function updateSound(fireDistance: number, fountainDistance: number, nigh
 }
 
 const radio = followRadio({
-  level: () => (muted ? 0 : volumes.master * volumes.music),
+  level: () => (muted || pausedAudio ? 0 : volumes.master * volumes.music),
   onPlaying: (on) => { radioOn = on; apply(1); },
 });
 
@@ -207,3 +209,9 @@ window.addEventListener("keydown", kick);
 // Dev only: a hot-reloaded copy of this module would leave the old audio context, loops, timers and radio stream
 // playing under the new ones, so reload the page instead.
 if (import.meta.hot) import.meta.hot.accept(() => location.reload());
+
+export function setPausedAudio(paused: boolean) {
+  pausedAudio = paused;
+  if (ctx) { if (paused) void ctx.suspend(); else if (!muted) void ctx.resume(); }
+  radio.refresh();
+}
