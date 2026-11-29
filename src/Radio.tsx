@@ -102,11 +102,9 @@ export default function Radio() {
     };
   }, [gl]);
 
-  // Buttons never take focus, so Space (jump) and the arrows keep working for the world.
   const press = (fn: () => void) => ({
-    tabIndex: -1,
     onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
-    onClick: (e: React.MouseEvent<HTMLElement>) => { e.currentTarget.blur(); fn(); },
+    onClick: fn,
   });
 
   return (
@@ -152,11 +150,11 @@ export default function Radio() {
     </group>
       {ui.near && (
         <Html position={[RADIO.at[0], RADIO.y + 0.15, RADIO.at[1]]} center zIndexRange={[20, 0]}>
-          <div className="radio-hud" ref={hud}>
+          <div className="radio-hud" ref={hud} onKeyDown={(e) => e.stopPropagation()} onKeyUp={(e) => e.stopPropagation()}>
             <button ref={left} className={`radio-pill left${ui.hover === "toggle" ? " aimed" : ""}${state.on ? " on" : ""}`} {...press(toggleRadio)}>
               {!TOUCH && <kbd>T</kbd>}{state.on ? "Turn off" : "Turn on"}
             </button>
-            <a ref={right} className={`radio-pill right${ui.hover === "settings" ? " aimed" : ""}`} href={RADIO_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} onMouseDown={(e) => e.preventDefault()}>
+            <a ref={right} className={`radio-pill right${ui.hover === "settings" ? " aimed" : ""}`} href={RADIO_URL} target="_blank" rel="noopener noreferrer" onMouseDown={(e) => e.preventDefault()}>
               {!TOUCH && <kbd>U</kbd>}Settings ↗
             </a>
           </div>
