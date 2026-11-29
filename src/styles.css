@@ -519,3 +519,13 @@ button.interaction-prompt:hover, .radio-pill.aimed { background: var(--button); 
 :root[data-world="town"] .pause-detail h2 { color: var(--title); }
 :root[data-world="town"] .about-close,
 :root[data-world="town"] .toggle { min-height: 44px; }
+
+/* Place the transition beside the fire, or above the bag on narrow screens. */
+.portal-mobile { display: none; }
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  .portal-world { display: none; }
+  .portal-mobile { display: inline-flex; position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 40; }
+  html.touch-controls .gear-hud { left: auto; right: calc(14px + env(safe-area-inset-right)); }
+  html.touch-controls .gear-launcher { margin-left: auto; }
+  html.touch-controls .joystick { left: calc(20px + env(safe-area-inset-left)); right: auto; }
+}

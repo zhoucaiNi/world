@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { PerformanceMonitor, useProgress } from "@react-three/drei";
 import World from "./World";
@@ -208,17 +208,22 @@ export default function App() {
           )}
           <Suspense fallback={null}>
             <World onSeat={setSeatPrompt} flashlightOwned={flashlightOwned} flashlightOn={flashlightOn} onFlashlightNearby={setFlashlightNearby} />
-            {ready && !paused && seatPrompt && <WorldAction position={seatPrompt.action === "stand" ? [seatPrompt.seat.at[0] - Math.sin(seatPrompt.seat.yaw) * 0.9, 1.05, seatPrompt.seat.at[1] - Math.cos(seatPrompt.seat.yaw) * 0.9] : [seatPrompt.seat.at[0], 0.65, seatPrompt.seat.at[1]]} control="E" action={seatPrompt.action === "sit" ? "Sit" : "Stand"} onAction={() => seat.toggle()} />}
+            {ready && !paused && seatPrompt && <Html position={seatPrompt.action === "stand" ? [seatPrompt.seat.at[0] - Math.sin(seatPrompt.seat.yaw) * 0.9, 1.05, seatPrompt.seat.at[1] - Math.cos(seatPrompt.seat.yaw) * 0.9] : [seatPrompt.seat.at[0], 0.65, seatPrompt.seat.at[1]]} center zIndexRange={[20, 0]}>
+              <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? undefined : "E"} action={seatPrompt.action === "sit" ? "Sit" : "Stand"} /></button>
+            </Html>}
             {ready && !paused && flashlightNearby && !flashlightOwned && <Html position={[PICKUP[0], PICKUP[1] + 0.45, PICKUP[2]]} center zIndexRange={[20, 0]}>
               <button type="button" className="world-action interaction-prompt" onClick={pickUpFlashlight}><InteractionCue control={TOUCH ? undefined : "P"} action="Pick up flashlight" /></button>
             </Html>}
-            {ready && !paused && atFire && <WorldAction position={[TOWN.campfire[0], 1.5, TOWN.campfire[1]]} control="F" action={PORTAL_LABEL} onAction={switchWorld} />}
+            {ready && !paused && atFire && <Html className="portal-world" position={[TOWN.campfire[0] + 1.5, 0.8, TOWN.campfire[1]]} center zIndexRange={[20, 0]}>
+              <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}><InteractionCue control={TOUCH ? undefined : "F"} action={PORTAL_LABEL} /></button>
+            </Html>}
             <Halftone />
             <SceneReady onReady={setSceneReady} />
           </Suspense>
         </Canvas>
       </div>
       <div className="vignette" />
+      {ready && !paused && atFire && <button type="button" className="portal-mobile world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}><InteractionCue control={TOUCH ? undefined : "F"} action={PORTAL_LABEL} /></button>}
       <Minimap />
       {locked && (
         <div className={`crosshair${aim !== "off" ? " aimed" : ""}`}>
@@ -297,31 +302,4 @@ function PauseScene({ paused }: { paused: boolean }) {
     state.clock.elapsedTime = elapsed;
   }, [paused, get]);
   return null;
-}
-
-// Keep the world-anchored portal action clear of the flashlight field note.
-function WorldAction({ position, control, action, onAction }: { position: [number, number, number]; control: string; action: string; onAction: () => void }) {
-  const button = useRef<HTMLButtonElement>(null);
-  useFrame(() => {
-    const element = button.current;
-    const note = document.querySelector<HTMLElement>(".ranger-helper");
-    if (!element || !note) return;
-    element.style.transform = "";
-    const a = element.getBoundingClientRect();
-    const b = note.getBoundingClientRect();
-    if (a.left < b.right + 8 && a.right > b.left - 8 && a.top < b.bottom + 8 && a.bottom > b.top - 8) {
-      const right = b.right + 8 - a.left;
-      const down = b.bottom + 8 - a.top;
-      element.style.transform = a.right + right <= window.innerWidth - 8 ? `translateX(${right}px)` : `translateY(${down}px)`;
-    }
-    if (control === "F") {
-      const other = document.querySelector<HTMLElement>('[data-world-control="E"]');
-      const shifted = element.getBoundingClientRect();
-      const seatRect = other?.getBoundingClientRect();
-      if (seatRect && shifted.left < seatRect.right + 8 && shifted.right > seatRect.left - 8 && shifted.top < seatRect.bottom + 8 && shifted.bottom > seatRect.top - 8) {
-        element.style.transform += ` translateY(${seatRect.bottom + 8 - shifted.top}px)`;
-      }
-    }
-  });
-  return <Html position={position} center zIndexRange={[20, 0]}><button ref={button} data-world-control={control} type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); onAction(); }}><InteractionCue control={TOUCH ? undefined : control} action={action} /></button></Html>;
 }
