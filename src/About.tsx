@@ -62,7 +62,7 @@ export default function About({ onClose, touch }: { onClose: () => void; touch: 
           <li>
             <span className="about-icon">{PAW}</span>
             <div>
-              <b>Pet the dog</b>
+              <b>{WORLD.id === "jurassic" ? "Pet the dinosaur" : "Pet the dog"}</b>
               <p>{WORLD.text.dogAbout} Walk up to it, look at it and {tap.toLowerCase()} to pet it.</p>
             </div>
           </li>
@@ -70,7 +70,7 @@ export default function About({ onClose, touch }: { onClose: () => void; touch: 
             <span className="about-icon">{FLAME}</span>
             <div>
               <b>Sit by the campfire</b>
-              <p>{touch ? "Tap Sit" : "Press E"} when you're close to a log or a bench, and watch the fire.</p>
+              <p>{touch ? "Tap Sit" : "Press E"} when you're close to a log or a bench, and watch the fire. Sit by the campfire to visit the other world.</p>
             </div>
           </li>
         </ul>
