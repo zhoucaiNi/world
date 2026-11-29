@@ -170,7 +170,7 @@ const BENCHES: Seat[] = DIAGONALS.map((a) => ({
 const FIRE_ANGLES = [-1, 1, 3].map((k) => (k * Math.PI) / 4);
 const STOOL_ANGLE = Math.PI;
 // `stand` is behind the seat, away from the fire: the log's collider reaches 2.4 from the fire, plus the player's radius.
-const FIRE_SEATS: Seat[] = [...FIRE_ANGLES, STOOL_ANGLE].map((a) => ({
+export const FIRE_SEATS: Seat[] = [...FIRE_ANGLES, STOOL_ANGLE].map((a) => ({
   at: around(CAMPFIRE, 2, a),
   yaw: Math.atan2(Math.cos(a), Math.sin(a)),
   stand: around(CAMPFIRE, 3.05, a),

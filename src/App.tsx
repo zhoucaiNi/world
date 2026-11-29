@@ -15,7 +15,7 @@ import { seat, type SeatPrompt } from "./Player";
 import { currentHour, nightAt } from "./theme";
 import { WORLD } from "./worldConfig";
 import { DEBUG, debugActions } from "./debug";
-import { PORTAL_LABEL, switchWorld, useAtFire } from "./portal";
+import { arrivalSeat, PORTAL_LABEL, switchWorld, useAtFire } from "./portal";
 
 const TOUCH = isTouchScreen();
 const MAX_DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -76,6 +76,7 @@ function Veil({ done, progress }: { done: boolean; progress: number }) {
 
 export default function App() {
   const [ready, setReady] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
   const atFire = useAtFire();
   const [seatPrompt, setSeatPrompt] = useState<SeatPrompt>(null);
   const [muted, setMutedState] = useState(isMuted);
@@ -93,7 +94,7 @@ export default function App() {
   const { active, progress } = useProgress();
   const [minShown, setMinShown] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setMinShown(true), 1200);
+    const t = setTimeout(() => setMinShown(true), arrivalSeat ? 0 : 1200);
     return () => clearTimeout(t);
   }, []);
   const [locked, setLocked] = useState(false);
@@ -122,10 +123,20 @@ export default function App() {
   }, [mixOpen]);
 
   useEffect(() => {
-    if (ready || !minShown || active || progress < 100) return;
-    const t = setTimeout(() => setReady(true), 300);
+    if (ready || !sceneReady || !minShown || active || progress < 100) return;
+    const t = setTimeout(() => setReady(true), arrivalSeat ? 100 : 300);
     return () => clearTimeout(t);
-  }, [ready, minShown, active, progress]);
+  }, [ready, sceneReady, minShown, active, progress]);
+
+  useEffect(() => {
+    if (!ready || !arrivalSeat) return;
+    const cover = document.getElementById("boot");
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => cover?.classList.add("world-cover-done"));
+    });
+    const timer = setTimeout(() => cover?.remove(), 1000);
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [ready]);
 
   return (
     <>
@@ -142,6 +153,7 @@ export default function App() {
           <Suspense fallback={null}>
             <World onSeat={setSeatPrompt} />
             <Halftone />
+            <SceneReady onReady={setSceneReady} />
           </Suspense>
         </Canvas>
       </div>
@@ -215,7 +227,12 @@ export default function App() {
       </div>
       {aboutOpen && <About touch={TOUCH} onClose={() => setAboutOpen(false)} />}
 
-      <Veil done={ready} progress={progress} />
+      {!arrivalSeat && <Veil done={ready} progress={progress} />}
     </>
   );
+}
+
+function SceneReady({ onReady }: { onReady: (ready: boolean) => void }) {
+  useEffect(() => { onReady(true); }, [onReady]);
+  return null;
 }

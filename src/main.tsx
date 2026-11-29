@@ -7,7 +7,8 @@ import "./styles.css";
 const stylesReady = () => getComputedStyle(document.documentElement).getPropertyValue("--map-lawn").trim() !== "";
 const mount = () => {
   createRoot(document.getElementById("root")!).render(<App />);
-  document.getElementById("boot")?.remove();
+  const boot = document.getElementById("boot");
+  if (!boot?.classList.contains("world-cover")) boot?.remove();
 };
 const waitForStyles = () => (stylesReady() ? mount() : requestAnimationFrame(waitForStyles));
 waitForStyles();
