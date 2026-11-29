@@ -257,10 +257,6 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
   background: var(--button); border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
   opacity: 0.85;
 }
-html.touch-controls .joystick {
-  left: auto;
-  right: calc(20px + env(safe-area-inset-right));
-}
 
 /* About card: what the world is. Centred over a dimmed backdrop so it works the same on phones. */
 .about-backdrop {
@@ -377,11 +373,10 @@ html.touch-controls .joystick {
   .hint { bottom: calc(90px + env(safe-area-inset-bottom)); }
   .hint.hint-obscured { display: none; }
 }
-/* Touch movement owns the lower-right corner. Keep inventory on the opposite
-   side and the pickup prompt above the bottom-centred campfire actions. */
+/* Touch movement owns the lower-left corner; the bag and seated actions sit on the right. */
 html.touch-controls .hint { bottom: calc(20px + env(safe-area-inset-bottom)); width: min(240px, calc(100vw - 160px)); }
-html.touch-controls .gear-hud { left: calc(14px + env(safe-area-inset-left)); right: auto; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(195px, calc(50vw - 20px)); }
-html.touch-controls .gear-launcher { margin-left: 0; min-width: 0; min-height: 48px; }
+html.touch-controls .gear-hud { bottom: calc(20px + env(safe-area-inset-bottom)); width: min(195px, calc(50vw - 20px)); }
+html.touch-controls .gear-launcher { min-width: 0; min-height: 48px; }
 html.touch-controls .gear-launcher > span:nth-child(2), html.touch-controls .gear-launcher-count { display: none; }
 html.touch-controls .gear-panel { position: absolute; left: 0; bottom: 200px; width: 100%; margin: 0; max-height: calc(100dvh - 234px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
 html.touch-controls .debug-btn { left: auto; right: calc(14px + env(safe-area-inset-right)); bottom: auto; top: calc(62px + env(safe-area-inset-top)); }
@@ -520,14 +515,7 @@ button.interaction-prompt:hover, .radio-pill.aimed { background: var(--button); 
 :root[data-world="town"] .about-close,
 :root[data-world="town"] .toggle { min-height: 44px; }
 
-/* Place the transition beside the fire, or above the bag on narrow screens. */
-.portal-mobile, .stand-mobile { display: none; }
-.portal-world button { transform: translateX(calc(50% + 24px)); }
-@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .portal-world, .stand-world { display: none; }
-  .portal-mobile, .stand-mobile { display: inline-flex; position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 40; }
-  .stand-mobile.with-portal { bottom: calc(136px + env(safe-area-inset-bottom)); }
-  html.touch-controls .gear-hud { left: auto; right: calc(14px + env(safe-area-inset-right)); }
-  html.touch-controls .gear-launcher { margin-left: auto; }
-  html.touch-controls .joystick { left: calc(20px + env(safe-area-inset-left)); right: auto; }
-}
+/* Seated actions stack in the bottom-right corner, above the bag, sharing one width. */
+.seat-actions { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 40; display: flex; flex-direction: column; gap: 8px; }
+/* The town has no bag, so they drop into the corner. */
+:root[data-world="town"] .seat-actions { bottom: calc(22px + env(safe-area-inset-bottom)); }
