@@ -386,7 +386,7 @@ export default function World({ onSeat }: { onSeat: (s: SeatPrompt) => void }) {
       <Radio />
       <Trees swap={natureSwap} />
       <Lawn grass={m.grass} bush={m.bush} yellow={m.flowerYellow} purple={m.flowerPurple} />
-      <Fireflies />
+      {WORLD.id === "town" && <Fireflies />}
       <Birds />
       <Campfire swap={natureSwap} />
       {!TOWN.pond && <FountainJet />}

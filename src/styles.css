@@ -196,7 +196,7 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
 
 .joystick {
   position: fixed; z-index: 30; touch-action: none; user-select: none; -webkit-user-select: none;
-  left: calc(20px + env(safe-area-inset-left)); bottom: calc(64px + env(safe-area-inset-bottom));
+  right: calc(20px + env(safe-area-inset-right)); bottom: calc(64px + env(safe-area-inset-bottom));
   width: 110px; height: 110px; border-radius: 50%;
   background: var(--card); border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
   display: grid; place-items: center;
@@ -205,12 +205,6 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
   width: 46px; height: 46px; border-radius: 50%; pointer-events: none;
   background: var(--button); border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
   opacity: 0.85;
-}
-@media (pointer: coarse) {
-  .joystick {
-    left: auto;
-    right: calc(20px + env(safe-area-inset-right));
-  }
 }
 
 /* About card: what the world is. Centred over a dimmed backdrop so it works the same on phones. */
@@ -271,7 +265,8 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
 .radio-pill.aimed kbd, .radio-pill:hover kbd { background: rgba(255, 255, 255, .25); color: inherit; }
 
 /* `&debug`: the developer button that sends the animal to drink. */
-.debug-btn { position: fixed; left: 14px; bottom: 14px; z-index: 45; font: 700 12px var(--body); padding: 0 12px; height: 30px; }
+.debug-controls { position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 45; display: flex; gap: 8px; }
+.debug-btn { font: 700 12px var(--body); padding: 0 12px; height: 30px; }
 
 /* Hold the campfire view across navigation; the destination dissolves the matching boot cover. */
 .portal-btn { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; }

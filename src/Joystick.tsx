@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 /** Analogue walk input in [-1, 1]²: x right, y forward. Player reads it every frame. */
 export const stick = { x: 0, y: 0 };
@@ -14,6 +14,7 @@ export default function Joystick() {
   const base = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
   const active = useRef<number | null>(null);
+  useEffect(() => () => { stick.x = 0; stick.y = 0; }, []);
 
   const drive = (e: React.PointerEvent) => {
     const r = base.current!.getBoundingClientRect();

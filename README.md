@@ -9,7 +9,7 @@ Vite + React + TypeScript + three.js (@react-three/fiber, drei). No API keys, no
 
 Two worlds share one layout: the town (default) and a Jurassic park, `?world=jurassic`. Sit at the campfire and press the
 button (or F) to switch between them. Add `&debug` for developer controls: in the
-Jurassic world a "Go drink · G" button sends the stegosaurus to the pond.
+both worlds have a joystick toggle, and in the Jurassic world a "Go drink · G" button sends the stegosaurus to the pond.
 
 ## Edit
 - `src/town.ts`: the town layout (houses and their wall colours, props, lanterns, paths, campfire, windmill, trees) and the
