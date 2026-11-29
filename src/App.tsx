@@ -74,6 +74,28 @@ function Veil({ done, progress }: { done: boolean; progress: number }) {
 
 export default function App() {
   const [ready, setReady] = useState(false);
+  const [flashlightOwned, setFlashlightOwned] = useState(() => {
+    try { return localStorage.getItem("jurassic-flashlight") === "owned"; } catch { return false; }
+  });
+  const [flashlightOn, setFlashlightOn] = useState(false);
+  const [flashlightNearby, setFlashlightNearby] = useState(false);
+  const pickUpFlashlight = () => {
+    if (!flashlightNearby || flashlightOwned) return;
+    setFlashlightOwned(true);
+    setFlashlightNearby(false);
+    try { localStorage.setItem("jurassic-flashlight", "owned"); } catch { /* Still available for this visit. */ }
+  };
+  useEffect(() => {
+    if (WORLD.id !== "jurassic" || !ready) return;
+    const key = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName)) return;
+      if (e.key.toLowerCase() === "p" && flashlightNearby && !flashlightOwned) pickUpFlashlight();
+      if (e.key.toLowerCase() === "l" && flashlightOwned) setFlashlightOn((on) => !on);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [ready, flashlightNearby, flashlightOwned]);
   const [sceneReady, setSceneReady] = useState(false);
   const atFire = useAtFire();
   const [seatPrompt, setSeatPrompt] = useState<SeatPrompt>(null);
@@ -149,7 +171,7 @@ export default function App() {
             />
           )}
           <Suspense fallback={null}>
-            <World onSeat={setSeatPrompt} />
+            <World onSeat={setSeatPrompt} flashlightOwned={flashlightOwned} flashlightOn={flashlightOn} onFlashlightNearby={setFlashlightNearby} />
             <Halftone />
             <SceneReady onReady={setSceneReady} />
           </Suspense>
@@ -178,6 +200,15 @@ export default function App() {
           {seatPrompt === "sit" ? "Sit" : "Stand"}{!TOUCH && " · E"}
         </button>
       )}
+      {ready && WORLD.id === "jurassic" && <div className="inventory" aria-label="Inventory">
+        <span className="inventory-title">Inventory</span>
+        {flashlightOwned ? <button type="button" className="toggle flashlight-toggle" aria-pressed={flashlightOn} onClick={(e) => { e.currentTarget.blur(); setFlashlightOn((on) => !on); }}>
+          Flashlight: {flashlightOn ? "on" : "off"}{!TOUCH && " · L"}
+        </button> : <span className="inventory-empty">Find a flashlight near the entrance</span>}
+      </div>}
+      {ready && WORLD.id === "jurassic" && flashlightNearby && !flashlightOwned && <button type="button" className="toggle flashlight-pickup" onClick={(e) => { e.currentTarget.blur(); pickUpFlashlight(); }}>
+        Pick up flashlight{!TOUCH && " · P"}
+      </button>}
       {ready && <Clock />}
       {ready && atFire && (
         <button className="toggle portal-btn" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}>{PORTAL_LABEL}{!TOUCH && " · F"}</button>
