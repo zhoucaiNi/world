@@ -129,7 +129,7 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
   font: 700 12px var(--body); font-variant-numeric: tabular-nums;
 }
 /* Narrow: the clock tucks under the buttons, so this goes under the clock. */
-@media (max-width: 600px) { .affection { top: 110px; left: auto; right: 14px; transform: none; } }
+@media (max-width: 600px) { .affection { top: calc(110px + env(safe-area-inset-top)); left: auto; right: calc(14px + env(safe-area-inset-right)); transform: none; } }
 .affection svg { fill: #f29bb0; flex: none; }
 .affection-bar { width: 64px; height: 6px; border-radius: 3px; background: var(--card-line); overflow: hidden; }
 .affection-bar i { display: block; height: 100%; background: #f29bb0; border-radius: 3px; transition: width 300ms ease; }
@@ -141,29 +141,29 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
 }
 
 .hint {
-  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   font-size: 13px; color: var(--ink); pointer-events: none; text-align: center;
-  padding: 0 16px;
+  padding: 4px 12px; border-radius: var(--button-radius); background: var(--card);
   text-shadow: 0 0 6px var(--hint-glow), 0 0 12px var(--hint-glow);
 }
 
-.seat-prompt { text-decoration: none; position: fixed; left: 50%; bottom: 56px; transform: translateX(-50%); z-index: 40; }
+.seat-prompt { text-decoration: none; position: fixed; left: 50%; bottom: calc(56px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; }
 
-.top-buttons { position: fixed; top: 14px; right: 14px; z-index: 45; display: flex; gap: 8px; }
+.top-buttons { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); z-index: 45; display: flex; gap: 8px; }
 .toggle {
   padding: 8px 14px; border-radius: var(--button-radius); cursor: pointer;
   background: var(--card); color: var(--ink); border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
   font: 600 13px var(--body);
 }
 .clock {
-  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 45; pointer-events: none;
+  position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 45; pointer-events: none;
   display: flex; align-items: center; gap: 6px; height: 40px; box-sizing: border-box; padding: 0 14px;
   border-radius: var(--button-radius); background: var(--card); color: var(--ink);
   border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
   font: 600 13px var(--body); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 /* Narrow: centre would hit the minimap and buttons, so tuck under the buttons. */
-@media (max-width: 600px) { .clock { top: 62px; left: auto; right: 14px; transform: none; } }
+@media (max-width: 600px) { .clock { top: calc(62px + env(safe-area-inset-top)); left: auto; right: calc(14px + env(safe-area-inset-right)); transform: none; } }
 .icon-btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
 .icon-btn:focus-visible, .switch:focus-visible { outline: 2px solid var(--title); outline-offset: 2px; }
 .mix-wrap { position: relative; }
@@ -274,6 +274,6 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
 .debug-btn { position: fixed; left: 14px; bottom: 14px; z-index: 45; font: 700 12px var(--body); padding: 0 12px; height: 30px; }
 
 /* Hold the campfire view across navigation; the destination dissolves the matching boot cover. */
-.portal-btn { position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 40; }
+.portal-btn { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; }
 .world-cover { position: fixed; inset: 0; z-index: 9999; background: #171c18; }
 .world-cover img { width: 100%; height: 100%; object-fit: cover; }

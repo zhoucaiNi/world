@@ -34,9 +34,7 @@ function SoundIcon({ level }: { level: 0 | 1 | 2 }) {
 
 const VOLUME_LABELS: Record<Channel, string> = { master: "Master", music: "Music", fire: "Campfire", fountain: WORLD.text.waterLabel, crickets: "Crickets", birds: WORLD.text.birdsLabel };
 
-const TIPS = [
-  "Click to look around, WASD or arrows to walk.",
-];
+const TIP = TOUCH ? "Drag to look around and use the stick to walk." : "Click to look around, WASD or arrows to walk.";
 
 // Same clock and night threshold the world uses (see syncUiTheme).
 function Clock() {
@@ -69,7 +67,7 @@ function Veil({ done, progress }: { done: boolean; progress: number }) {
   return (
     <div className={`veil${done ? " done" : ""}`} aria-hidden={done}>
       <LoadingMap progress={progress / 100} done={done} />
-      <p>{TIPS[0]}</p>
+      <p>{TIP}</p>
     </div>
   );
 }
@@ -177,7 +175,7 @@ export default function App() {
       {ready && TOUCH && <Joystick />}
       {ready && seatPrompt && (
         <button className="toggle seat-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}>
-          {seatPrompt === "sit" ? "Sit" : "Stand"} · E
+          {seatPrompt === "sit" ? "Sit" : "Stand"}{!TOUCH && " · E"}
         </button>
       )}
       {ready && <Clock />}
