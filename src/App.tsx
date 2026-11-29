@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor, useProgress } from "@react-three/drei";
 import World from "./World";
+import JurassicInventory from "./JurassicInventory";
 import Halftone from "./Halftone";
 import Minimap from "./Minimap";
 import LoadingMap from "./LoadingMap";
@@ -18,6 +19,7 @@ import { DEBUG, debugActions } from "./debug";
 import { arrivalSeat, PORTAL_LABEL, switchWorld, useAtFire } from "./portal";
 
 const TOUCH = isTouchScreen();
+document.documentElement.classList.toggle("touch-controls", TOUCH);
 const MAX_DPR = Math.min(window.devicePixelRatio || 1, 2);
 
 // Speaker with 0 = X, 1 = one wave, 2 = two waves.
@@ -74,6 +76,34 @@ function Veil({ done, progress }: { done: boolean; progress: number }) {
 
 export default function App() {
   const [ready, setReady] = useState(false);
+  const [flashlightOwned, setFlashlightOwned] = useState(() => {
+    try { return localStorage.getItem("jurassic-flashlight") === "owned"; } catch { return false; }
+  });
+  const [flashlightOn, setFlashlightOn] = useState(false);
+  const [flashlightNearby, setFlashlightNearby] = useState(false);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
+  const pickUpFlashlight = () => {
+    if (!flashlightNearby || flashlightOwned) return;
+    setFlashlightOwned(true);
+    setFlashlightNearby(false);
+    try { localStorage.setItem("jurassic-flashlight", "owned"); } catch { /* Still available for this visit. */ }
+  };
+  useEffect(() => {
+    if (WORLD.id !== "jurassic" || !ready) return;
+    const key = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName)) return;
+      if (e.key.toLowerCase() === "p" && flashlightNearby && !flashlightOwned) pickUpFlashlight();
+      if (e.key.toLowerCase() === "l" && flashlightOwned) setFlashlightOn((on) => !on);
+      if (e.key.toLowerCase() === "i") {
+        if (document.pointerLockElement) document.exitPointerLock();
+        setInventoryOpen((open) => !open);
+      }
+      if (e.key === "Escape") setInventoryOpen(false);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [ready, flashlightNearby, flashlightOwned]);
   const [sceneReady, setSceneReady] = useState(false);
   const atFire = useAtFire();
   const [seatPrompt, setSeatPrompt] = useState<SeatPrompt>(null);
@@ -149,7 +179,7 @@ export default function App() {
             />
           )}
           <Suspense fallback={null}>
-            <World onSeat={setSeatPrompt} />
+            <World onSeat={setSeatPrompt} flashlightOwned={flashlightOwned} flashlightOn={flashlightOn} onFlashlightNearby={setFlashlightNearby} />
             <Halftone />
             <SceneReady onReady={setSceneReady} />
           </Suspense>
@@ -171,13 +201,17 @@ export default function App() {
         </div>
       )}
 
-      {ready && seatPrompt !== "stand" && <div className="hint">{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
+      {ready && seatPrompt !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
       {ready && TOUCH && <Joystick />}
       {ready && seatPrompt && (
         <button className="toggle seat-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}>
           {seatPrompt === "sit" ? "Sit" : "Stand"}{!TOUCH && " · E"}
         </button>
       )}
+      {ready && WORLD.id === "jurassic" && <JurassicInventory
+        owned={flashlightOwned} on={flashlightOn} nearby={flashlightNearby} open={inventoryOpen} touch={TOUCH}
+        onOpenChange={setInventoryOpen} onToggle={() => setFlashlightOn((on) => !on)} onPickup={pickUpFlashlight}
+      />}
       {ready && <Clock />}
       {ready && atFire && (
         <button className="toggle portal-btn" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}>{PORTAL_LABEL}{!TOUCH && " · F"}</button>

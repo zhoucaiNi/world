@@ -14,6 +14,7 @@ const Animal = lazy(() => (WORLD.id === "jurassic" ? import("./Dino") : import("
 import Campfire from "./Campfire";
 import { FountainJet, waterMaterial } from "./Fountain";
 import Fireflies from "./Fireflies";
+import Flashlight from "./Flashlight";
 import Radio from "./Radio";
 import Birds from "./Birds";
 import { Grass, grassMaterial } from "./Grass";
@@ -270,7 +271,7 @@ const [DAY_SUN, NIGHT_MOON] = A.sunPos;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const NIGHT_MUL = new Color("#7682ad");
 
-export default function World({ onSeat }: { onSeat: (s: SeatPrompt) => void }) {
+export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashlightNearby }: { onSeat: (s: SeatPrompt) => void; flashlightOwned: boolean; flashlightOn: boolean; onFlashlightNearby: (near: boolean) => void }) {
   const m = useMaterials();
   const scene = useThree((s) => s.scene);
 
@@ -383,7 +384,8 @@ export default function World({ onSeat }: { onSeat: (s: SeatPrompt) => void }) {
       <Radio />
       <Trees swap={natureSwap} />
       <Lawn grass={m.grass} bush={m.bush} yellow={m.flowerYellow} purple={m.flowerPurple} />
-      <Fireflies />
+      {WORLD.id === "town" && <Fireflies />}
+      {WORLD.id === "jurassic" && <Flashlight owned={flashlightOwned} on={flashlightOn} onNearby={onFlashlightNearby} />}
       <Birds />
       <Campfire swap={natureSwap} />
       {!TOWN.pond && <FountainJet />}

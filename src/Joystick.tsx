@@ -8,7 +8,10 @@ const KNOB = 46;
 const TRAVEL = (BASE - KNOB) / 2;
 const DEAD = 0.12;
 
-export const isTouchScreen = () => window.matchMedia("(pointer: coarse)").matches;
+export const isTouchScreen = () => {
+  const params = new URLSearchParams(window.location.search);
+  return (params.has("debug") && params.has("touch")) || window.matchMedia("(pointer: coarse)").matches;
+};
 
 export default function Joystick() {
   const base = useRef<HTMLDivElement>(null);
