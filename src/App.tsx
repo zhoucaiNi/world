@@ -81,6 +81,7 @@ export default function App() {
   useEffect(() => onMuteChange(setMutedState), []); // the radio can un-mute the world
   const [mixOpen, setMixOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [joystickVisible, setJoystickVisible] = useState(TOUCH);
   const [volumes, setVolumesState] = useState(getVolumes);
   const mixWrap = useRef<HTMLDivElement>(null);
   const [dpr, setDpr] = useState(MAX_DPR);
@@ -172,7 +173,7 @@ export default function App() {
       )}
 
       {ready && seatPrompt !== "stand" && <div className="hint">{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
-      {ready && TOUCH && <Joystick />}
+      {ready && joystickVisible && <Joystick />}
       {ready && seatPrompt && (
         <button className="toggle seat-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}>
           {seatPrompt === "sit" ? "Sit" : "Stand"}{!TOUCH && " · E"}
@@ -182,10 +183,17 @@ export default function App() {
       {ready && atFire && (
         <button className="toggle portal-btn" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}>{PORTAL_LABEL}{!TOUCH && " · F"}</button>
       )}
-      {ready && DEBUG && WORLD.id === "jurassic" && (
-        <button className="toggle debug-btn" title="Debug: send the animal to the pond to drink (G)" onClick={(e) => { e.currentTarget.blur(); debugActions.drink(); }}>
-          Go drink · G
-        </button>
+      {ready && DEBUG && (
+        <div className="debug-controls">
+          <button className="toggle debug-btn" type="button" aria-pressed={joystickVisible} onClick={() => setJoystickVisible((visible) => !visible)}>
+            Joystick {joystickVisible ? "on" : "off"}
+          </button>
+          {WORLD.id === "jurassic" && (
+            <button className="toggle debug-btn" title="Debug: send the animal to the pond to drink (G)" onClick={(e) => { e.currentTarget.blur(); debugActions.drink(); }}>
+              Go drink · G
+            </button>
+          )}
+        </div>
       )}
       {ready && (
         <div className="affection" role="status" aria-label={`${WORLD.text.affectionAria} ${affection.value} out of 100${affection.happyToday ? ", petted today" : ""}`} title={WORLD.text.affectionTitle}>

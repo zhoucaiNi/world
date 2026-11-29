@@ -18,8 +18,11 @@ import Radio from "./Radio";
 import Birds from "./Birds";
 import { Grass, grassMaterial } from "./Grass";
 import { Bushes, Flowers, bushMaterial, flowerMaterial } from "./Flora";
-import { JurassicLawn, JurassicTrees, PondRim } from "./Prehistoric";
-import { Pond, WildGround } from "./Wild";
+const JurassicLawn = lazy(() => import("./Prehistoric").then((m) => ({ default: m.JurassicLawn })));
+const JurassicTrees = lazy(() => import("./Prehistoric").then((m) => ({ default: m.JurassicTrees })));
+const PondRim = lazy(() => import("./Prehistoric").then((m) => ({ default: m.PondRim })));
+const Pond = lazy(() => import("./Wild").then((m) => ({ default: m.Pond })));
+const WildGround = lazy(() => import("./Wild").then((m) => ({ default: m.WildGround })));
 import {
   Batch, PROP_SWATCHES, Piece, ROOF_SWATCH, jurassicSwap, kitSwatchMask, nature, recolorKit, town, trs,
   type Placement, type Swap, type Swatch,
@@ -383,7 +386,7 @@ export default function World({ onSeat }: { onSeat: (s: SeatPrompt) => void }) {
       <Radio />
       <Trees swap={natureSwap} />
       <Lawn grass={m.grass} bush={m.bush} yellow={m.flowerYellow} purple={m.flowerPurple} />
-      <Fireflies />
+      {WORLD.id === "town" && <Fireflies />}
       <Birds />
       <Campfire swap={natureSwap} />
       {!TOWN.pond && <FountainJet />}

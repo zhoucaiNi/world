@@ -24,6 +24,10 @@ if (arrival !== null) {
 export function setAtFire(next: boolean) {
   if (next === atFire) return;
   atFire = next;
+  if (next && WORLD.id === "town") {
+    void import("./Prehistoric").catch(() => {});
+    void import("./Wild").catch(() => {});
+  }
   listeners.forEach((l) => l());
 }
 
