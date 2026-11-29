@@ -19,6 +19,7 @@ import { DEBUG, debugActions } from "./debug";
 import { arrivalSeat, PORTAL_LABEL, switchWorld, useAtFire } from "./portal";
 
 const TOUCH = isTouchScreen();
+document.documentElement.classList.toggle("touch-controls", TOUCH);
 const MAX_DPR = Math.min(window.devicePixelRatio || 1, 2);
 
 // Speaker with 0 = X, 1 = one wave, 2 = two waves.

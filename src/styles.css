@@ -206,11 +206,9 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
   background: var(--button); border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
   opacity: 0.85;
 }
-@media (pointer: coarse) {
-  .joystick {
-    left: auto;
-    right: calc(20px + env(safe-area-inset-right));
-  }
+html.touch-controls .joystick {
+  left: auto;
+  right: calc(20px + env(safe-area-inset-right));
 }
 
 /* About card: what the world is. Centred over a dimmed backdrop so it works the same on phones. */
@@ -332,11 +330,13 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
 }
 /* Touch movement owns the lower-right corner. Keep inventory on the opposite
    side and the pickup prompt above the bottom-centred campfire actions. */
-@media (pointer: coarse) {
-  .hint { bottom: calc(20px + env(safe-area-inset-bottom)); width: min(240px, calc(100vw - 160px)); }
-  .gear-hud { left: calc(14px + env(safe-area-inset-left)); right: auto; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(195px, calc(50vw - 20px)); }
-  .gear-launcher { margin-left: 0; min-width: 0; min-height: 48px; }
-  .gear-launcher > span:nth-child(2), .gear-launcher-count { display: none; }
-  .gear-panel { position: absolute; left: 0; bottom: 200px; width: 100%; margin: 0; max-height: calc(100dvh - 234px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
-  .flashlight-pickup { bottom: calc(150px + env(safe-area-inset-bottom)); }
+html.touch-controls .hint { bottom: calc(20px + env(safe-area-inset-bottom)); width: min(240px, calc(100vw - 160px)); }
+html.touch-controls .gear-hud { left: calc(14px + env(safe-area-inset-left)); right: auto; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(195px, calc(50vw - 20px)); }
+html.touch-controls .gear-launcher { margin-left: 0; min-width: 0; min-height: 48px; }
+html.touch-controls .gear-launcher > span:nth-child(2), html.touch-controls .gear-launcher-count { display: none; }
+html.touch-controls .gear-panel { position: absolute; left: 0; bottom: 200px; width: 100%; margin: 0; max-height: calc(100dvh - 234px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
+html.touch-controls .flashlight-pickup { bottom: calc(150px + env(safe-area-inset-bottom)); }
+html.touch-controls .debug-btn { left: auto; right: calc(14px + env(safe-area-inset-right)); bottom: auto; top: calc(62px + env(safe-area-inset-top)); }
+@media (max-width: 600px) {
+  html.touch-controls .debug-btn { top: calc(150px + env(safe-area-inset-top)); }
 }
