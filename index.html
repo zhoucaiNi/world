@@ -47,6 +47,39 @@
         font-size: 14px;
         opacity: 0.8;
       }
+      #boot.world-cover {
+        display: block;
+        background: #171c18;
+        opacity: 1;
+        transition: opacity 800ms ease;
+      }
+      #boot.world-cover img {
+        width: 100%; height: 100%; object-fit: cover;
+      }
+      #boot.world-cover-done { opacity: 0; pointer-events: none; }
+      @media (prefers-reduced-motion: reduce) {
+        #boot.world-cover { transition-duration: 1ms; }
+      }
     </style>
+    <script>
+      // Restore the held view before the app bundle loads, so navigation never flashes the boot card.
+      if (/^[0-3]$/.test(new URLSearchParams(location.search).get("campfireSeat") || "")) {
+        const boot = document.getElementById("boot");
+        boot.replaceChildren();
+        boot.className = "world-cover";
+        boot.removeAttribute("aria-live");
+        boot.setAttribute("aria-hidden", "true");
+        try {
+          const saved = JSON.parse(sessionStorage.getItem("world-transition") || "null");
+          sessionStorage.removeItem("world-transition");
+          if (saved && saved.to === location.href && Date.now() - saved.at < 30000 && saved.image.startsWith("data:image/jpeg;base64,")) {
+            const image = document.createElement("img");
+            image.src = saved.image;
+            image.alt = "";
+            boot.append(image);
+          }
+        } catch { /* storage unavailable: use the quiet background */ }
+      }
+    </script>
   </body>
 </html>

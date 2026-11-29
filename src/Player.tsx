@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { SEATS, TOWN, keepClear, live, type Seat } from "./town";
-import { setAtFire } from "./portal";
+import { arrivalSeat, setAtFire, transitionView } from "./portal";
 import { night } from "./theme";
 import { updateSound } from "./Sound";
 import { FOUNTAIN_AT } from "./Fountain";
@@ -36,16 +36,35 @@ export const seat = { toggle: () => {} };
 /** First-person visitor: click to lock the mouse and look around, WASD or arrows to walk.
  *  Touch screens drag to look, since they can't lock a pointer. */
 export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) {
-  const pos = useRef(new Vector3(TOWN.spawn[0], 0, TOWN.spawn[1]));
-  const yaw = useRef(0); // 0 looks toward -z, north up the lane to the fountain
-  const pitch = useRef(-0.08);
+  const pos = useRef(new Vector3(arrivalSeat?.at[0] ?? TOWN.spawn[0], 0, arrivalSeat?.at[1] ?? TOWN.spawn[1]));
+  const yaw = useRef(arrivalSeat?.yaw ?? 0); // 0 looks toward -z, north up the lane to the fountain
+  const pitch = useRef(arrivalSeat ? SEAT_PITCH : -0.08);
   const held = useRef(new Set<string>());
   const air = useRef({ y: 0, vy: 0, dip: 0 }); // height above ground, vertical speed, landing dip
-  const sit = useRef<{ bench: Seat; down: boolean; t: number; from: Pose; to: Pose } | null>(null);
+  const arrivalPose: Pose = { x: pos.current.x, z: pos.current.z, yaw: yaw.current, pitch: pitch.current, eye: SEAT_EYE };
+  const sit = useRef<{ bench: Seat; down: boolean; t: number; from: Pose; to: Pose } | null>(
+    arrivalSeat ? { bench: arrivalSeat, down: true, t: 1, from: arrivalPose, to: arrivalPose } : null,
+  );
   const near = useRef<Seat | null>(null);
   const prompt = useRef<SeatPrompt>(null);
   const camera = useThree((s) => s.camera);
   const canvas = useThree((s) => s.gl.domElement);
+  const renderer = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+
+  useEffect(() => {
+    transitionView.capture = () => {
+      // Render immediately: WebGL's drawing buffer may be cleared between frames.
+      renderer.render(scene, camera);
+      const still = document.createElement("canvas");
+      const scale = Math.min(1, 1600 / canvas.width);
+      still.width = Math.round(canvas.width * scale);
+      still.height = Math.round(canvas.height * scale);
+      still.getContext("2d")!.drawImage(canvas, 0, 0, still.width, still.height);
+      return still.toDataURL("image/jpeg", 0.85);
+    };
+    return () => { transitionView.capture = () => null; };
+  }, [camera, canvas, renderer, scene]);
 
   useEffect(() => {
     camera.rotation.order = "YXZ";
