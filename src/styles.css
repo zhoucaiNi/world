@@ -517,3 +517,5 @@ button.interaction-prompt:hover, .radio-pill.aimed { background: var(--button); 
 
 /* Seated actions stack in the bottom-right corner, above the bag, sharing one width. */
 .seat-actions { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 40; display: flex; flex-direction: column; gap: 8px; }
+/* The town has no bag, so they drop into the corner. */
+:root[data-world="town"] .seat-actions { bottom: calc(22px + env(safe-area-inset-bottom)); }
