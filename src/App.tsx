@@ -200,7 +200,7 @@ export default function App() {
         </div>
       )}
 
-      {ready && seatPrompt !== "stand" && <div className="hint">{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
+      {ready && seatPrompt !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
       {ready && TOUCH && <Joystick />}
       {ready && seatPrompt && (
         <button className="toggle seat-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}>

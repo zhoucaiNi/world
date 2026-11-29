@@ -327,10 +327,13 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
   .ranger-helper.is-collapsed { width: 180px; }
   .ranger-body p { font-size: 12px; }
   .gear-launcher { min-width: 155px; }
+  .hint { bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .hint.hint-obscured { display: none; }
 }
 /* Touch movement owns the lower-right corner. Keep inventory on the opposite
    side and the pickup prompt above the bottom-centred campfire actions. */
 @media (pointer: coarse) {
+  .hint { bottom: calc(20px + env(safe-area-inset-bottom)); width: min(240px, calc(100vw - 160px)); }
   .gear-hud { left: calc(14px + env(safe-area-inset-left)); right: auto; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(195px, calc(50vw - 20px)); }
   .gear-launcher { margin-left: 0; min-width: 0; min-height: 48px; }
   .gear-launcher > span:nth-child(2), .gear-launcher-count { display: none; }
