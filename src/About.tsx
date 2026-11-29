@@ -73,6 +73,7 @@ export default function About({ onClose, touch }: { onClose: () => void; touch: 
               <p>{touch ? "Tap Sit" : "Press E"} when you're close to a log or a bench, and watch the fire. Sit by the campfire to visit the other world.</p>
             </div>
           </li>
+          {WORLD.id === "jurassic" && !touch && <li><span className="about-icon">{WALK}</span><div><b>Use your gear</b><p>Press P to pick up the flashlight nearby, I to open your bag, and L to turn the flashlight on or off.</p></div></li>}
         </ul>
         <button ref={close} type="button" className="about-close" onClick={onClose}>Got it</button>
       </div>

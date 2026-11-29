@@ -27,7 +27,7 @@ const KEYS: Record<string, string> = {
   a: "left", arrowleft: "left", d: "right", arrowright: "right",
 };
 
-export type SeatPrompt = "sit" | "stand" | null;
+export type SeatPrompt = { action: "sit" | "stand"; seat: Seat } | null;
 type Pose = { x: number; z: number; yaw: number; pitch: number; eye: number };
 
 /** Sit or stand at the nearest seat: the HUD prompt calls this (E and Esc do the same). */
@@ -200,10 +200,10 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
       if (d < nearest) { nearest = d; nb = b; }
     }
     near.current = nb;
-    const want: SeatPrompt = sit.current ? (sit.current.down ? "stand" : null) : nb ? "sit" : null;
+    const want: SeatPrompt = sit.current ? (sit.current.down ? { action: "stand", seat: sit.current.bench } : null) : nb ? { action: "sit", seat: nb } : null;
     const seated = sit.current;
     setAtFire(!!seated && seated.down && seated.t >= 1 && Math.hypot(seated.bench.at[0] - TOWN.campfire[0], seated.bench.at[1] - TOWN.campfire[1]) < 3);
-    if (want !== prompt.current) { prompt.current = want; onSeat(want); }
+    if (want?.action !== prompt.current?.action || want?.seat !== prompt.current?.seat) { prompt.current = want; onSeat(want); }
 
     updateSound(
       Math.hypot(p.x - TOWN.campfire[0], p.z - TOWN.campfire[1]),

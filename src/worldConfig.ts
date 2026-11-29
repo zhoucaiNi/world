@@ -137,3 +137,4 @@ const jurassic: WorldConfig = {
 
 export const WORLD: WorldConfig = new URLSearchParams(location.search).get("world") === "jurassic" ? jurassic : town;
 document.title = WORLD.title;
+document.documentElement.dataset.world = WORLD.id;

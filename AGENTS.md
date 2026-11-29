@@ -3,6 +3,8 @@
 ## Design and UI
 
 - Preserve the established visual language and behavior when refining an existing interface. Let the world and its atmosphere lead; controls should support exploration without obscuring it. The Jurassic setting should feel eerie.
+- Use the shared `InteractionCue` and `interaction-prompt` styling for contextual actions: show the input in a bordered keycap before a concise action label, using “Tap” on touch devices. Keep the prompt actionable and accessible to keyboard and touch, not hover alone.
+- Anchor contextual interaction prompts and action buttons to the object they affect in the 3D world (for example, a seat or collectible), rather than placing them in a fixed screen-edge HUD. Keep them legible and reachable without relying on hover, and preserve keyboard and touch alternatives.
 - Design for the actual task and input: keep controls understandable, provide clear feedback and focus states, and make important actions available to keyboard and touch users. Do not rely on hover alone.
 - Use the existing typography, colors, spacing, and components as the starting point. Make changes intentionally and keep the interface restrained; avoid adding decorative effects or repeated cards without a purpose.
 - Maintain readable contrast, visible keyboard focus, and comfortable touch targets. Account for safe areas, small screens, landscape orientation, and overlays when placing controls.

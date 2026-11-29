@@ -1,18 +1,22 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import { PerformanceMonitor, useProgress } from "@react-three/drei";
 import World from "./World";
 import JurassicInventory from "./JurassicInventory";
 import Halftone from "./Halftone";
 import Minimap from "./Minimap";
 import LoadingMap from "./LoadingMap";
-import { CHANNELS, getVolumes, isMuted, onMuteChange, setMuted, setVolume, type Channel } from "./Sound";
+import { CHANNELS, getVolumes, isMuted, onMuteChange, setMuted, setVolume, setPausedAudio, type Channel } from "./Sound";
 import { TOWN } from "./town";
-import Joystick, { isTouchScreen } from "./Joystick";
-import About, { HelpIcon } from "./About";
+import Joystick, { isTouchScreen, stick } from "./Joystick";
+import About from "./About";
+import credits from "../CREDITS.md?raw";
 import { useAim } from "./aim";
+import InteractionCue from "./InteractionCue";
 import { useAffection } from "./affection";
 import { seat, type SeatPrompt } from "./Player";
+import { PICKUP } from "./Flashlight";
 import { currentHour, nightAt } from "./theme";
 import { WORLD } from "./worldConfig";
 import { DEBUG, debugActions } from "./debug";
@@ -82,6 +86,14 @@ export default function App() {
   const [flashlightOn, setFlashlightOn] = useState(false);
   const [flashlightNearby, setFlashlightNearby] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [movementHint, setMovementHint] = useState(true);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (/^(w|a|s|d|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/i.test(e.key)) setMovementHint(false); };
+    const touch = (e: Event) => { if ((e.target as Element).closest(".joystick")) setMovementHint(false); };
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", touch);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("pointerdown", touch); };
+  }, []);
   const pickUpFlashlight = () => {
     if (!flashlightNearby || flashlightOwned) return;
     setFlashlightOwned(true);
@@ -109,10 +121,34 @@ export default function App() {
   const [seatPrompt, setSeatPrompt] = useState<SeatPrompt>(null);
   const [muted, setMutedState] = useState(isMuted);
   useEffect(() => onMuteChange(setMutedState), []); // the radio can un-mute the world
-  const [mixOpen, setMixOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [pauseSection, setPauseSection] = useState<"sound" | "credits" | null>(null);
+  const paused = menuOpen || inventoryOpen;
+  const pauseRef = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    setPausedAudio(paused);
+    if (!paused) { returnFocus.current?.focus(); returnFocus.current = null; return; }
+    if (!returnFocus.current) returnFocus.current = document.activeElement as HTMLElement;
+    if (document.pointerLockElement) document.exitPointerLock();
+    window.dispatchEvent(new Event("blur"));
+    stick.x = 0; stick.y = 0;
+    if (!aboutOpen) pauseRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const block = (e: KeyboardEvent) => {
+      if (aboutOpen) return;
+      if (e.key === "Tab") {
+        const items = Array.from(pauseRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), a[href]") ?? []);
+        if (items.length && (e.shiftKey ? document.activeElement === items[0] : document.activeElement === items[items.length - 1])) { e.preventDefault(); (e.shiftKey ? items[items.length - 1] : items[0]).focus(); }
+      }
+      if (inventoryOpen && e.key.toLowerCase() === "i" && !(e.target instanceof HTMLInputElement) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); setInventoryOpen(false); return; }
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); setMenuOpen(false); setInventoryOpen(false); setPauseSection(null); }
+      else if (!(e.target as HTMLElement).closest(".pause-screen")) e.stopImmediatePropagation();
+    };
+    window.addEventListener("keydown", block, true);
+    return () => window.removeEventListener("keydown", block, true);
+  }, [paused, aboutOpen, inventoryOpen]);
   const [volumes, setVolumesState] = useState(getVolumes);
-  const mixWrap = useRef<HTMLDivElement>(null);
   const [dpr, setDpr] = useState(MAX_DPR);
   const aim = useAim();
   const affection = useAffection();
@@ -140,15 +176,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", key);
   }, [atFire]);
 
-  useEffect(() => {
-    if (!mixOpen) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMixOpen(false); };
-    // Outside press closes; presses on the icon button or panel are inside the wrap, so toggle still works.
-    const away = (e: PointerEvent) => { if (!mixWrap.current?.contains(e.target as Node)) setMixOpen(false); };
-    window.addEventListener("keydown", esc);
-    window.addEventListener("pointerdown", away);
-    return () => { window.removeEventListener("keydown", esc); window.removeEventListener("pointerdown", away); };
-  }, [mixOpen]);
 
   useEffect(() => {
     if (ready || !sceneReady || !minShown || active || progress < 100) return;
@@ -170,6 +197,7 @@ export default function App() {
     <>
       <div className="canvas-wrap">
         <Canvas shadows dpr={dpr} camera={{ fov: 70, position: [TOWN.spawn[0], 1.2, TOWN.spawn[1]] }}>
+          <PauseScene paused={paused} />
           {/* Drop resolution on devices that can't hold the frame rate (phones), restore it when they
               can. Only measured after loading, so the hitches while models stream in don't count. */}
           {ready && (
@@ -180,6 +208,15 @@ export default function App() {
           )}
           <Suspense fallback={null}>
             <World onSeat={setSeatPrompt} flashlightOwned={flashlightOwned} flashlightOn={flashlightOn} onFlashlightNearby={setFlashlightNearby} />
+            {ready && !paused && seatPrompt && <Html position={seatPrompt.action === "stand" ? [seatPrompt.seat.at[0] - Math.sin(seatPrompt.seat.yaw) * 0.9, 1.05, seatPrompt.seat.at[1] - Math.cos(seatPrompt.seat.yaw) * 0.9] : [seatPrompt.seat.at[0], 0.65, seatPrompt.seat.at[1]]} center zIndexRange={[20, 0]}>
+              <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? "Tap" : "E"} action={seatPrompt.action === "sit" ? "Sit" : "Stand"} /></button>
+            </Html>}
+            {ready && !paused && flashlightNearby && !flashlightOwned && <Html position={[PICKUP[0], PICKUP[1] + 0.45, PICKUP[2]]} center zIndexRange={[20, 0]}>
+              <button type="button" className="world-action interaction-prompt" onClick={pickUpFlashlight}><InteractionCue control={TOUCH ? "Tap" : "P"} action="Pick up flashlight" /></button>
+            </Html>}
+            {ready && !paused && atFire && <Html position={[TOWN.campfire[0], 1.5, TOWN.campfire[1]]} center zIndexRange={[20, 0]}>
+              <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}><InteractionCue control={TOUCH ? "Tap" : "F"} action={PORTAL_LABEL} /></button>
+            </Html>}
             <Halftone />
             <SceneReady onReady={setSceneReady} />
           </Suspense>
@@ -196,32 +233,24 @@ export default function App() {
         </div>
       )}
       {(locked || TOUCH) && (
-        <div className={`pet-prompt${aim === "aimed" ? " show" : ""}`} aria-hidden>
-          {affection.happyToday ? "Happy today ♥" : locked ? "Click to pet" : "Tap to pet"}
+        <div className={`pet-prompt interaction-prompt${aim === "aimed" ? " show" : ""}`} aria-hidden>
+          {affection.happyToday ? "Happy today ♥" : <InteractionCue control={locked ? "Click" : "Tap"} action="Pet" />}
         </div>
       )}
 
-      {ready && seatPrompt !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
+      {ready && movementHint && seatPrompt?.action !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
       {ready && TOUCH && <Joystick />}
-      {ready && seatPrompt && (
-        <button className="toggle seat-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}>
-          {seatPrompt === "sit" ? "Sit" : "Stand"}{!TOUCH && " · E"}
-        </button>
-      )}
       {ready && WORLD.id === "jurassic" && <JurassicInventory
         owned={flashlightOwned} on={flashlightOn} nearby={flashlightNearby} open={inventoryOpen} touch={TOUCH}
-        onOpenChange={setInventoryOpen} onToggle={() => setFlashlightOn((on) => !on)} onPickup={pickUpFlashlight}
+        onOpenChange={setInventoryOpen}
       />}
       {ready && <Clock />}
-      {ready && atFire && (
-        <button className="toggle portal-btn" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}>{PORTAL_LABEL}{!TOUCH && " · F"}</button>
-      )}
       {ready && DEBUG && WORLD.id === "jurassic" && (
         <button className="toggle debug-btn" title="Debug: send the animal to the pond to drink (G)" onClick={(e) => { e.currentTarget.blur(); debugActions.drink(); }}>
           Go drink · G
         </button>
       )}
-      {ready && (
+      {ready && (WORLD.id !== "jurassic" || aim !== "off") && (
         <div className="affection" role="status" aria-label={`${WORLD.text.affectionAria} ${affection.value} out of 100${affection.happyToday ? ", petted today" : ""}`} title={WORLD.text.affectionTitle}>
           <svg viewBox="-0.6 -0.6 1.2 1.2" width="14" height="14" aria-hidden><path d="M0 0.5C-0.15 0.35-0.5 0.1-0.5-0.15C-0.5-0.42-0.2-0.5 0-0.28C0.2-0.5 0.5-0.42 0.5-0.15C0.5 0.1 0.15 0.35 0 0.5Z" /></svg>
           <span className="affection-bar"><i style={{ width: `${affection.value}%` }} /></span>
@@ -229,34 +258,28 @@ export default function App() {
           {affection.pets > 0 && <em key={affection.pets} aria-hidden>+5</em>}
         </div>
       )}
-      <div className="top-buttons">
-        <button className="toggle icon-btn" aria-label="About this world" title="About this world" aria-haspopup="dialog" onClick={() => setAboutOpen(true)}>
-          <HelpIcon />
-        </button>
-        <div className="mix-wrap" ref={mixWrap}>
-          <button className="toggle icon-btn" aria-label="Sound settings" title="Sound settings" aria-expanded={mixOpen} aria-controls="mix" onClick={() => setMixOpen((o) => !o)}>
-            <SoundIcon level={muted || volumes.master === 0 ? 0 : volumes.master < 0.5 ? 1 : 2} />
-          </button>
-          {mixOpen && (
-            // Keys here must not reach the window-level WASD/arrow/Space/Enter handlers.
-            <div id="mix" className={muted ? "mix is-muted" : "mix"} role="group" aria-label="Sound settings" onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setMixOpen(false); }} onKeyUp={(e) => e.stopPropagation()}>
-              <div className="mix-row">
-                <span>Sound</span>
-                <button type="button" role="switch" aria-checked={!muted} aria-label="Sound" className="switch" onClick={() => { setMuted(!muted); setMutedState(!muted); }} />
-              </div>
-              {CHANNELS.map((c) => (
-                <label key={c}>
-                  <span>{VOLUME_LABELS[c]}</span>
-                  <input
-                    type="range" disabled={muted} min={0} max={100} value={Math.round(volumes[c] * 100)}
-                    onChange={(e) => { setVolume(c, +e.target.value / 100); setVolumesState(getVolumes()); }}
-                  />
-                </label>
-              ))}
-            </div>
-          )}
+      <div className="top-buttons"><button type="button" className="toggle icon-btn menu-trigger" aria-label="Open menu" onClick={() => { setPauseSection(null); setMenuOpen(true); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button></div>
+      {menuOpen && <div className="pause-screen" ref={pauseRef} role="dialog" aria-modal="true" aria-label="Paused" onKeyDown={(e) => { if (e.key !== "Escape") e.stopPropagation(); }} onKeyUp={(e) => e.stopPropagation()}>
+        <div className="pause-content">
+          <div className="pause-header"><p className="pause-title">Paused</p><button type="button" className="pause-close" aria-label="Close menu and return to world" onClick={() => { setMenuOpen(false); setInventoryOpen(false); setPauseSection(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button></div>
+          <nav className="pause-nav" aria-label="Pause menu">
+            <button type="button" className={pauseSection === "sound" ? "selected" : ""} onClick={() => setPauseSection(pauseSection === "sound" ? null : "sound")}>Sound</button>
+            <button type="button" onClick={() => setAboutOpen(true)}>About</button>
+            <button type="button" className={pauseSection === "credits" ? "selected" : ""} onClick={() => setPauseSection(pauseSection === "credits" ? null : "credits")}>Credits</button>
+          </nav>
+          {pauseSection && <div className="pause-detail">
+
+            {pauseSection === "sound" && <><h2>Sound</h2><div className={muted ? "pause-mix is-muted" : "pause-mix"}><div className="mix-row"><span>Sound</span><button type="button" role="switch" aria-checked={!muted} aria-label="Sound" className="switch" onClick={() => { setMuted(!muted); setMutedState(!muted); }} /></div>{CHANNELS.map((c) => <label key={c}><span>{VOLUME_LABELS[c]}</span><input type="range" disabled={muted} min={0} max={100} value={Math.round(volumes[c] * 100)} onChange={(e) => { setVolume(c, +e.target.value / 100); setVolumesState(getVolumes()); }} /></label>)}</div></>}
+            {pauseSection === "credits" && <><h2>Credits</h2><p>Models, sounds, fonts and libraries made by the creators listed below.</p><pre className="pause-credits">{credits}</pre></>}
+          </div>}
         </div>
-      </div>
+      </div>}
+      {inventoryOpen && <div className="bag-backdrop pause-screen" ref={pauseRef} onPointerDown={(e) => { if (e.target === e.currentTarget) setInventoryOpen(false); }} onKeyDown={(e) => { if (e.key !== "Escape") e.stopPropagation(); }} onKeyUp={(e) => e.stopPropagation()}>
+        <section className="bag-modal" role="dialog" aria-modal="true" aria-labelledby="bag-title" id="jurassic-bag">
+          <div className="bag-header"><h2 id="bag-title">Bag</h2><button type="button" className="pause-close" aria-label="Close bag" onClick={() => setInventoryOpen(false)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button></div>
+          <div className="bag-grid" aria-label="Bag slots">{Array.from({ length: 12 }, (_, index) => index === 0 && flashlightOwned ? <button key={index} type="button" className="bag-slot bag-slot-item" aria-label={`Flashlight ${flashlightOn ? "on; turn off" : "off; turn on"}`} aria-pressed={flashlightOn} onClick={() => setFlashlightOn((on) => !on)}><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m6 11 8 2 9-2v10l-9-2-8 2V11Zm8 2v6m9-6h3v6h-3M8 14v4" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" /></svg></button> : <span key={index} className="bag-slot" aria-hidden="true" />)}</div>
+        </section>
+      </div>}
       {aboutOpen && <About touch={TOUCH} onClose={() => setAboutOpen(false)} />}
 
       {!arrivalSeat && <Veil done={ready} progress={progress} />}
@@ -266,5 +289,16 @@ export default function App() {
 
 function SceneReady({ onReady }: { onReady: (ready: boolean) => void }) {
   useEffect(() => { onReady(true); }, [onReady]);
+  return null;
+}
+
+function PauseScene({ paused }: { paused: boolean }) {
+  const get = useThree((state) => state.get);
+  useEffect(() => {
+    const state = get();
+    const elapsed = state.clock.elapsedTime;
+    state.setFrameloop(paused ? "never" : "always");
+    state.clock.elapsedTime = elapsed;
+  }, [paused, get]);
   return null;
 }
