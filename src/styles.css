@@ -482,7 +482,7 @@ html.touch-controls .debug-btn { left: auto; right: calc(14px + env(safe-area-in
 }
 @media (max-height: 500px) and (orientation: landscape) {
   html.touch-controls .minimap { width: 96px; height: 96px; }
-  html.touch-controls .ranger-helper { top: calc(118px + env(safe-area-inset-top)); width: 180px; }
+  html.touch-controls .ranger-helper { top: calc(14px + env(safe-area-inset-top)); left: calc(120px + env(safe-area-inset-left)); width: 180px; }
   html.touch-controls .ranger-helper.is-collapsed { width: 150px; }
   html.touch-controls .clock { top: calc(14px + env(safe-area-inset-top)); left: 50%; right: auto; transform: translateX(-50%); }
   .pause-content { display: grid; grid-template-columns: minmax(145px, 1fr) minmax(0, 1.5fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px 12px; height: 100%; overflow: hidden; }
@@ -521,10 +521,12 @@ button.interaction-prompt:hover, .radio-pill.aimed { background: var(--button); 
 :root[data-world="town"] .toggle { min-height: 44px; }
 
 /* Place the transition beside the fire, or above the bag on narrow screens. */
-.portal-mobile { display: none; }
+.portal-mobile, .stand-mobile { display: none; }
+.portal-world button { transform: translateX(calc(50% + 24px)); }
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-  .portal-world { display: none; }
-  .portal-mobile { display: inline-flex; position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 40; }
+  .portal-world, .stand-world { display: none; }
+  .portal-mobile, .stand-mobile { display: inline-flex; position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 40; }
+  .stand-mobile.with-portal { bottom: calc(136px + env(safe-area-inset-bottom)); }
   html.touch-controls .gear-hud { left: auto; right: calc(14px + env(safe-area-inset-right)); }
   html.touch-controls .gear-launcher { margin-left: auto; }
   html.touch-controls .joystick { left: calc(20px + env(safe-area-inset-left)); right: auto; }
