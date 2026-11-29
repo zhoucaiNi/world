@@ -155,10 +155,10 @@ export default function Radio() {
         <Html position={[RADIO.at[0], RADIO.y + 0.15, RADIO.at[1]]} center zIndexRange={[20, 0]}>
           <div className="radio-hud" ref={hud}>
             <button ref={left} className={`radio-pill interaction-prompt left${ui.hover === "toggle" ? " aimed" : ""}${state.on ? " on" : ""}`} {...press(toggleRadio)}>
-              <InteractionCue control={TOUCH ? "Tap" : "T"} action={state.on ? "Turn off" : "Turn on"} />
+              <InteractionCue control={TOUCH ? undefined : "T"} action={state.on ? "Turn off" : "Turn on"} />
             </button>
             <a ref={right} className={`radio-pill interaction-prompt right${ui.hover === "settings" ? " aimed" : ""}`} href={RADIO_URL} target="_blank" rel="noopener noreferrer" tabIndex={-1} onMouseDown={(e) => e.preventDefault()}>
-              <InteractionCue control={TOUCH ? "Tap" : "U"} action="Settings ↗" />
+              <InteractionCue control={TOUCH ? undefined : "U"} action="Settings ↗" />
             </a>
           </div>
         </Html>

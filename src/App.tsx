@@ -209,13 +209,13 @@ export default function App() {
           <Suspense fallback={null}>
             <World onSeat={setSeatPrompt} flashlightOwned={flashlightOwned} flashlightOn={flashlightOn} onFlashlightNearby={setFlashlightNearby} />
             {ready && !paused && seatPrompt && <Html position={seatPrompt.action === "stand" ? [seatPrompt.seat.at[0] - Math.sin(seatPrompt.seat.yaw) * 0.9, 1.05, seatPrompt.seat.at[1] - Math.cos(seatPrompt.seat.yaw) * 0.9] : [seatPrompt.seat.at[0], 0.65, seatPrompt.seat.at[1]]} center zIndexRange={[20, 0]}>
-              <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? "Tap" : "E"} action={seatPrompt.action === "sit" ? "Sit" : "Stand"} /></button>
+              <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? undefined : "E"} action={seatPrompt.action === "sit" ? "Sit" : "Stand"} /></button>
             </Html>}
             {ready && !paused && flashlightNearby && !flashlightOwned && <Html position={[PICKUP[0], PICKUP[1] + 0.45, PICKUP[2]]} center zIndexRange={[20, 0]}>
-              <button type="button" className="world-action interaction-prompt" onClick={pickUpFlashlight}><InteractionCue control={TOUCH ? "Tap" : "P"} action="Pick up flashlight" /></button>
+              <button type="button" className="world-action interaction-prompt" onClick={pickUpFlashlight}><InteractionCue control={TOUCH ? undefined : "P"} action="Pick up flashlight" /></button>
             </Html>}
             {ready && !paused && atFire && <Html position={[TOWN.campfire[0], 1.5, TOWN.campfire[1]]} center zIndexRange={[20, 0]}>
-              <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}><InteractionCue control={TOUCH ? "Tap" : "F"} action={PORTAL_LABEL} /></button>
+              <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}><InteractionCue control={TOUCH ? undefined : "F"} action={PORTAL_LABEL} /></button>
             </Html>}
             <Halftone />
             <SceneReady onReady={setSceneReady} />
@@ -234,7 +234,7 @@ export default function App() {
       )}
       {(locked || TOUCH) && (
         <div className={`pet-prompt interaction-prompt${aim === "aimed" ? " show" : ""}`} aria-hidden>
-          {affection.happyToday ? "Happy today ♥" : <InteractionCue control={locked ? "Click" : "Tap"} action="Pet" />}
+          {affection.happyToday ? "Happy today ♥" : <InteractionCue control={locked ? "Click" : undefined} action="Pet" />}
         </div>
       )}
 
