@@ -208,13 +208,13 @@ export default function App() {
           )}
           <Suspense fallback={null}>
             <World onSeat={setSeatPrompt} flashlightOwned={flashlightOwned} flashlightOn={flashlightOn} onFlashlightNearby={setFlashlightNearby} />
-            {ready && !paused && seatPrompt && <Html position={seatPrompt.action === "stand" ? [seatPrompt.seat.at[0] - Math.sin(seatPrompt.seat.yaw) * 0.9, 1.05, seatPrompt.seat.at[1] - Math.cos(seatPrompt.seat.yaw) * 0.9] : [seatPrompt.seat.at[0], 0.65, seatPrompt.seat.at[1]]} center zIndexRange={[20, 0]}>
+            {ready && !paused && seatPrompt && <Html className={seatPrompt.action === "stand" ? "stand-world" : undefined} position={seatPrompt.action === "stand" ? [seatPrompt.seat.at[0] - Math.sin(seatPrompt.seat.yaw) * 0.9, 1.05, seatPrompt.seat.at[1] - Math.cos(seatPrompt.seat.yaw) * 0.9] : [seatPrompt.seat.at[0], 0.65, seatPrompt.seat.at[1]]} center zIndexRange={[20, 0]}>
               <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? undefined : "E"} action={seatPrompt.action === "sit" ? "Sit" : "Stand"} /></button>
             </Html>}
             {ready && !paused && flashlightNearby && !flashlightOwned && <Html position={[PICKUP[0], PICKUP[1] + 0.45, PICKUP[2]]} center zIndexRange={[20, 0]}>
               <button type="button" className="world-action interaction-prompt" onClick={pickUpFlashlight}><InteractionCue control={TOUCH ? undefined : "P"} action="Pick up flashlight" /></button>
             </Html>}
-            {ready && !paused && atFire && <Html position={[TOWN.campfire[0], 1.5, TOWN.campfire[1]]} center zIndexRange={[20, 0]}>
+            {ready && !paused && atFire && <Html className="portal-world" position={[TOWN.campfire[0], 1.5, TOWN.campfire[1]]} center zIndexRange={[20, 0]}>
               <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}><InteractionCue control={TOUCH ? undefined : "F"} action={PORTAL_LABEL} /></button>
             </Html>}
             <Halftone />
@@ -223,6 +223,8 @@ export default function App() {
         </Canvas>
       </div>
       <div className="vignette" />
+      {ready && !paused && seatPrompt?.action === "stand" && <button type="button" className={`stand-mobile world-action interaction-prompt${atFire ? " with-portal" : ""}`} onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? undefined : "E"} action="Stand" /></button>}
+      {ready && !paused && atFire && <button type="button" className="portal-mobile world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}><InteractionCue control={TOUCH ? undefined : "F"} action={PORTAL_LABEL} /></button>}
       <Minimap />
       {locked && (
         <div className={`crosshair${aim !== "off" ? " aimed" : ""}`}>
