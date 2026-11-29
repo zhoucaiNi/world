@@ -206,11 +206,9 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
   background: var(--button); border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
   opacity: 0.85;
 }
-@media (pointer: coarse) {
-  .joystick {
-    left: auto;
-    right: calc(20px + env(safe-area-inset-right));
-  }
+html.touch-controls .joystick {
+  left: auto;
+  right: calc(20px + env(safe-area-inset-right));
 }
 
 /* About card: what the world is. Centred over a dimmed backdrop so it works the same on phones. */
@@ -278,7 +276,67 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
 .world-cover { position: fixed; inset: 0; z-index: 9999; background: #171c18; }
 .world-cover img { width: 100%; height: 100%; object-fit: cover; }
 
-.inventory { position: fixed; z-index: 40; left: calc(14px + env(safe-area-inset-left)); bottom: calc(58px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-start; gap: 5px; color: var(--ink); }
-.inventory-title, .inventory-empty { padding: 4px 8px; border-radius: 7px; background: var(--card); font-size: 12px; }
-.inventory-title { font-weight: 700; }
-.flashlight-pickup { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; white-space: nowrap; }
+/* Jurassic field guide and gear */
+.ranger-helper, .gear-hud, .flashlight-pickup {
+  --gear-bg: var(--card); --gear-border: var(--card-line);
+  --gear-gold: var(--title); --gear-cream: var(--ink); --gear-muted: var(--ink-soft);
+  font-family: var(--body); color: var(--gear-cream);
+}
+.ranger-helper { position: fixed; top: calc(196px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); z-index: 40; width: 224px; background: var(--gear-bg); border: 1px solid var(--gear-border); border-radius: var(--radius); box-shadow: var(--card-shadow); overflow: hidden; }
+.ranger-helper.is-collapsed { width: 200px; }
+.ranger-head { display: flex; align-items: center; gap: 10px; padding: 10px; }
+.ranger-avatar { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #485c3d; border: 1px solid #a5b78b; color: var(--gear-gold); font-size: 20px; }
+.ranger-head div { flex: 1; min-width: 0; }
+.ranger-head strong, .ranger-eyebrow { display: block; }
+.ranger-head strong { font-size: 13px; }
+.ranger-eyebrow, .ranger-objective, .gear-overline, .gear-launcher small, .flashlight-pickup small { color: var(--gear-gold); font-size: 9px; letter-spacing: .12em; font-weight: 800; }
+.ranger-collapse { background: transparent; border: 0; color: var(--gear-cream); cursor: pointer; font-size: 21px; width: 30px; height: 30px; }
+.ranger-body { border-top: 1px solid var(--gear-border); padding: 2px 12px 12px; }
+.ranger-body p { margin: 10px 0 8px; font-size: 13px; line-height: 1.4; }
+.ranger-tip { color: var(--gear-muted); font-size: 11px; }
+.gear-hud { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 45; width: min(290px, calc(100vw - 28px)); pointer-events: none; }
+.gear-panel { margin-bottom: 8px; padding: 15px; border: 1px solid var(--gear-border); border-radius: var(--radius); background: var(--gear-bg); box-shadow: var(--card-shadow); pointer-events: auto; }
+.gear-panel-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.gear-panel-heading h2 { color: var(--gear-cream); font: 700 20px var(--body); margin: 2px 0 0; }
+.gear-count { color: var(--gear-muted); font-size: 11px; letter-spacing: .06em; }
+.gear-item { display: flex; align-items: center; gap: 10px; padding: 9px; border: 1px solid #a9b58c55; border-radius: 9px; background: transparent; }
+.gear-item.is-empty { border-style: dashed; opacity: .75; }
+.gear-item-icon, .gear-launcher-icon, .pickup-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 8px; background: var(--page); color: var(--gear-gold); }
+.gear-item-icon svg, .gear-launcher-icon svg, .pickup-icon svg { width: 27px; height: 27px; }
+.gear-item-copy { flex: 1; min-width: 0; }
+.gear-item-copy strong, .gear-item-copy span { display: block; }
+.gear-item-copy strong { font-size: 13px; }
+.gear-item-copy span { margin-top: 2px; color: var(--gear-muted); font-size: 11px; }
+.gear-indicator { font-size: 10px; font-weight: 800; color: var(--gear-muted); }
+.gear-indicator.is-on { color: var(--gear-gold); }
+.gear-action { width: 100%; margin-top: 10px; padding: 10px 12px; border: 0; border-radius: 8px; background: var(--button); color: var(--button-ink); cursor: pointer; font: 800 12px var(--body); text-align: left; }
+.gear-action kbd { float: right; }
+.gear-empty-tip { margin: 2px 0 0; color: var(--gear-muted); font-size: 11px; line-height: 1.4; }
+.gear-launcher { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 170px; padding: 7px 9px; border: 1px solid var(--gear-border); border-radius: 11px; background: var(--gear-bg); color: var(--gear-cream); box-shadow: var(--card-shadow); text-align: left; cursor: pointer; font-family: var(--body); pointer-events: auto; }
+.gear-launcher > span:nth-child(2) { flex: 1; }
+.gear-launcher small, .gear-launcher strong, .flashlight-pickup small, .flashlight-pickup strong { display: block; }
+.gear-launcher strong, .flashlight-pickup strong { font-size: 13px; }
+.gear-launcher-count { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid var(--gear-border); border-radius: 50%; color: var(--gear-gold); font-size: 11px; }
+.gear-hud kbd, .flashlight-pickup kbd { font: 700 10px var(--body); border: 1px solid currentColor; border-radius: 4px; padding: 2px 5px; opacity: .8; }
+.flashlight-pickup { position: fixed; left: 50%; bottom: calc(75px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--gear-border); border-radius: 11px; background: var(--gear-bg); text-align: left; white-space: nowrap; cursor: pointer; box-shadow: var(--card-shadow); }
+.ranger-helper button:focus-visible, .gear-hud button:focus-visible, .flashlight-pickup:focus-visible { outline: 2px solid #ffdd91; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .ranger-helper { top: calc(164px + env(safe-area-inset-top)); width: min(195px, 53vw); }
+  .ranger-helper.is-collapsed { width: 180px; }
+  .ranger-body p { font-size: 12px; }
+  .gear-launcher { min-width: 155px; }
+  .hint { bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .hint.hint-obscured { display: none; }
+}
+/* Touch movement owns the lower-right corner. Keep inventory on the opposite
+   side and the pickup prompt above the bottom-centred campfire actions. */
+html.touch-controls .hint { bottom: calc(20px + env(safe-area-inset-bottom)); width: min(240px, calc(100vw - 160px)); }
+html.touch-controls .gear-hud { left: calc(14px + env(safe-area-inset-left)); right: auto; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(195px, calc(50vw - 20px)); }
+html.touch-controls .gear-launcher { margin-left: 0; min-width: 0; min-height: 48px; }
+html.touch-controls .gear-launcher > span:nth-child(2), html.touch-controls .gear-launcher-count { display: none; }
+html.touch-controls .gear-panel { position: absolute; left: 0; bottom: 200px; width: 100%; margin: 0; max-height: calc(100dvh - 234px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; }
+html.touch-controls .flashlight-pickup { bottom: calc(150px + env(safe-area-inset-bottom)); }
+html.touch-controls .debug-btn { left: auto; right: calc(14px + env(safe-area-inset-right)); bottom: auto; top: calc(62px + env(safe-area-inset-top)); }
+@media (max-width: 600px) {
+  html.touch-controls .debug-btn { top: calc(150px + env(safe-area-inset-top)); }
+}

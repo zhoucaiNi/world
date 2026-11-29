@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor, useProgress } from "@react-three/drei";
 import World from "./World";
+import JurassicInventory from "./JurassicInventory";
 import Halftone from "./Halftone";
 import Minimap from "./Minimap";
 import LoadingMap from "./LoadingMap";
@@ -18,6 +19,7 @@ import { DEBUG, debugActions } from "./debug";
 import { arrivalSeat, PORTAL_LABEL, switchWorld, useAtFire } from "./portal";
 
 const TOUCH = isTouchScreen();
+document.documentElement.classList.toggle("touch-controls", TOUCH);
 const MAX_DPR = Math.min(window.devicePixelRatio || 1, 2);
 
 // Speaker with 0 = X, 1 = one wave, 2 = two waves.
@@ -79,6 +81,7 @@ export default function App() {
   });
   const [flashlightOn, setFlashlightOn] = useState(false);
   const [flashlightNearby, setFlashlightNearby] = useState(false);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
   const pickUpFlashlight = () => {
     if (!flashlightNearby || flashlightOwned) return;
     setFlashlightOwned(true);
@@ -92,6 +95,11 @@ export default function App() {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName)) return;
       if (e.key.toLowerCase() === "p" && flashlightNearby && !flashlightOwned) pickUpFlashlight();
       if (e.key.toLowerCase() === "l" && flashlightOwned) setFlashlightOn((on) => !on);
+      if (e.key.toLowerCase() === "i") {
+        if (document.pointerLockElement) document.exitPointerLock();
+        setInventoryOpen((open) => !open);
+      }
+      if (e.key === "Escape") setInventoryOpen(false);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -193,22 +201,17 @@ export default function App() {
         </div>
       )}
 
-      {ready && seatPrompt !== "stand" && <div className="hint">{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
+      {ready && seatPrompt !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
       {ready && TOUCH && <Joystick />}
       {ready && seatPrompt && (
         <button className="toggle seat-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}>
           {seatPrompt === "sit" ? "Sit" : "Stand"}{!TOUCH && " · E"}
         </button>
       )}
-      {ready && WORLD.id === "jurassic" && <div className="inventory" aria-label="Inventory">
-        <span className="inventory-title">Inventory</span>
-        {flashlightOwned ? <button type="button" className="toggle flashlight-toggle" aria-pressed={flashlightOn} onClick={(e) => { e.currentTarget.blur(); setFlashlightOn((on) => !on); }}>
-          Flashlight: {flashlightOn ? "on" : "off"}{!TOUCH && " · L"}
-        </button> : <span className="inventory-empty">Find a flashlight near the entrance</span>}
-      </div>}
-      {ready && WORLD.id === "jurassic" && flashlightNearby && !flashlightOwned && <button type="button" className="toggle flashlight-pickup" onClick={(e) => { e.currentTarget.blur(); pickUpFlashlight(); }}>
-        Pick up flashlight{!TOUCH && " · P"}
-      </button>}
+      {ready && WORLD.id === "jurassic" && <JurassicInventory
+        owned={flashlightOwned} on={flashlightOn} nearby={flashlightNearby} open={inventoryOpen} touch={TOUCH}
+        onOpenChange={setInventoryOpen} onToggle={() => setFlashlightOn((on) => !on)} onPickup={pickUpFlashlight}
+      />}
       {ready && <Clock />}
       {ready && atFire && (
         <button className="toggle portal-btn" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}>{PORTAL_LABEL}{!TOUCH && " · F"}</button>
