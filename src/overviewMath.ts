@@ -3,7 +3,8 @@
 export const FIT_RADIUS = 31; // island radius 28 plus its rim and a margin
 export const POV_FOV = 70;
 export const OVERVIEW_FOV = 30; // narrow, for a near-isometric look
-export const ELEVATION = (50 * Math.PI) / 180; // how far the overhead camera looks down on arrival
+export const ELEVATION = (25 * Math.PI) / 180; // how far the overhead camera looks down on arrival
+export const YAW = Math.PI / 4; // and where it arrives from: south-east, looking north-west
 export const TILT = { min: (25 * Math.PI) / 180, max: (85 * Math.PI) / 180 }; // straight down would leave "up" undefined
 export const ZOOM = { min: 0.55, max: 1.15 }; // multiples of the fitted distance
 export const BLEND_SECONDS = 0.9;
