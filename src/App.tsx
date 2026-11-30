@@ -51,7 +51,7 @@ const OVERVIEW_TIP = TOUCH ? "Drag to rotate · pinch to zoom" : "Drag or A/D to
 
 const VOLUME_LABELS: Record<Channel, string> = { master: "Master", music: "Music", fire: "Campfire", fountain: WORLD.text.waterLabel, crickets: "Crickets", birds: WORLD.text.birdsLabel };
 
-const TIP = TOUCH ? "Drag to look around and use the stick to walk." : "Click to look around, WASD or arrows to walk.";
+const TIP = TOUCH ? "Drag on the left to walk, on the right to look around." : "Click to look around, WASD or arrows to walk.";
 
 // Same clock and night threshold the world uses (see syncUiTheme).
 function Clock() {
@@ -100,10 +100,8 @@ export default function App() {
   const [movementHint, setMovementHint] = useState(true);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (isPov() && /^(w|a|s|d|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/i.test(e.key)) setMovementHint(false); };
-    const touch = (e: Event) => { if ((e.target as Element).closest(".joystick")) setMovementHint(false); };
     window.addEventListener("keydown", key);
-    window.addEventListener("pointerdown", touch);
-    return () => { window.removeEventListener("keydown", key); window.removeEventListener("pointerdown", touch); };
+    return () => window.removeEventListener("keydown", key);
   }, []);
   const pickUpFlashlight = () => {
     if (!flashlightNearby || flashlightOwned) return;
@@ -266,9 +264,9 @@ export default function App() {
         </div>
       )}
 
-      {ready && pov && movementHint && seatPrompt?.action !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
+      {ready && pov && movementHint && seatPrompt?.action !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag left to walk · drag right to look" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
       {ready && viewMode === "overview" && <div className="hint">{OVERVIEW_TIP}</div>}
-      {ready && pov && TOUCH && <Joystick />}
+      {ready && pov && TOUCH && <Joystick onStart={() => setMovementHint(false)} />}
       {ready && WORLD.id === "jurassic" && <JurassicInventory
         owned={flashlightOwned} on={flashlightOn} nearby={flashlightNearby} open={inventoryOpen} touch={TOUCH}
         onOpenChange={setInventoryOpen}

@@ -63,7 +63,7 @@ export default function About({ onClose, touch }: { onClose: () => void; touch: 
             <span className="about-icon">{WALK}</span>
             <div>
               <b>Look around and walk</b>
-              <p>{touch ? "Drag to look, and use the stick to walk." : "Click to look, then WASD or the arrow keys to walk. Esc frees the mouse."}</p>
+              <p>{touch ? "Drag on the left side of the screen to walk, and on the right side to look around." : "Click to look, then WASD or the arrow keys to walk. Esc frees the mouse."}</p>
             </div>
           </li>
           <li>

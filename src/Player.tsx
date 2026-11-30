@@ -7,7 +7,7 @@ import { night } from "./theme";
 import { isPov } from "./viewMode";
 import { updateSound } from "./Sound";
 import { FOUNTAIN_AT } from "./Fountain";
-import { stick } from "./Joystick";
+import { startsStick, stick } from "./Joystick";
 
 const EYE = 1.2; // eye height
 const SPEED = 4;
@@ -120,7 +120,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
 
     let drag: { id: number; x: number; y: number } | null = null;
     const pDown = (e: PointerEvent) => {
-      if (sit.current || !isPov()) return;
+      if (sit.current || !isPov() || startsStick(e)) return; // the left half of a touch screen walks
       if (e.pointerType === "mouse") {
         if (document.pointerLockElement !== canvas) {
           // Rejects if asked again too soon after Esc; the next click tries again.
