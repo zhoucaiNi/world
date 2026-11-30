@@ -29,6 +29,13 @@ const PAW = icon(
 );
 const FLAME = icon(<path d="M12 3c.6 3.2 5 5.2 5 10a5 5 0 0 1-10 0c0-2 .9-3.2 2.2-4.2 0 1.8.8 2.9 1.8 3.2C10.2 8 11 6 12 3z" />);
 
+const EYE = icon(
+  <>
+    <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </>,
+);
+
 /** What this place is, and what to do in it. A card over a dimmed backdrop; Esc, the backdrop or the button close it. */
 export default function About({ onClose, touch }: { onClose: () => void; touch: boolean }) {
   const close = useRef<HTMLButtonElement>(null);
@@ -57,6 +64,13 @@ export default function About({ onClose, touch }: { onClose: () => void; touch: 
             <div>
               <b>Look around and walk</b>
               <p>{touch ? "Drag to look, and use the stick to walk." : "Click to look, then WASD or the arrow keys to walk. Esc frees the mouse."}</p>
+            </div>
+          </li>
+          <li>
+            <span className="about-icon">{EYE}</span>
+            <div>
+              <b>Overview</b>
+              <p>{touch ? "Tap Overview to see the world from above. Drag to rotate, pinch to zoom, and tap Walk to return." : "Press V to see the world from above. Drag to rotate, scroll to zoom, and press V or Esc to walk again."}</p>
             </div>
           </li>
           <li>
