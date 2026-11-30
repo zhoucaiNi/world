@@ -404,7 +404,7 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
       <Lawn grass={m.grass} bush={m.bush} yellow={m.flowerYellow} purple={m.flowerPurple} />
       {WORLD.id === "town" && <Fireflies />}
       {WORLD.id === "jurassic" && <Flashlight owned={flashlightOwned} on={flashlightOn} onNearby={onFlashlightNearby} />}
-      <Birds />
+      {WORLD.birds.length > 0 && <Birds />}
       <Campfire swap={natureSwap} />
       {!TOWN.pond && <FountainJet />}
       <LampPosts m={m} lights={lamps} />

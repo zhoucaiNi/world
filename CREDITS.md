@@ -13,7 +13,6 @@ Models and sounds are CC0 (public domain) unless marked CC-BY 3.0 below, which r
 | Fantasy Town Kit 2.0 | Kenney | [kenney.nl/assets/fantasy-town-kit](https://kenney.nl/assets/fantasy-town-kit) | CC0 | `public/models/town/` (licence: `LICENSE-kenney.txt`) |
 | Nature Kit | Kenney | [kenney.nl/assets/nature-kit](https://kenney.nl/assets/nature-kit) | CC0 | `public/models/nature/` (licence: `LICENSE-kenney.txt`) |
 | Stegosaurus (Animated Dinosaur Pack) | Quaternius | [quaternius.itch.io/animated-lowpoly-dinosaurs](https://quaternius.itch.io/animated-lowpoly-dinosaurs), [poly.pizza bundle](https://poly.pizza/bundle/Animated-Dinosaur-Bundle-SmoLdBLO2K) | CC0 | `public/models/jurassic/animal/stegosaurus.glb` |
-| Dragon (stands in for a pterosaur) | Quaternius | [poly.pizza/m/VBvzjFIYws](https://poly.pizza/m/VBvzjFIYws) | CC0 | `public/models/jurassic/pterosaur.glb` |
 | Stylized Nature MegaKit: conifers, boulders (textures shrunk to 512 px webp; flattened to palette colours at load, see `src/jurassicStyle.ts`) | Quaternius | [opengameart.org/content/stylized-nature-megakit](https://opengameart.org/content/stylized-nature-megakit) | CC0 | `public/models/jurassic/flora/`; `public/models/jurassic/flora-lod/` holds simplified copies of the conifers for distant levels of detail |
 | Egg | Quaternius | [poly.pizza/m/ngjyRi84lk](https://poly.pizza/m/ngjyRi84lk) | CC0 | `public/models/jurassic/props/egg.glb` |
 | Egg | Kenney | [poly.pizza/m/7AertTbq90](https://poly.pizza/m/7AertTbq90) | CC0 | `public/models/jurassic/props/egg-2.glb` |
