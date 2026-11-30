@@ -5,6 +5,7 @@ import { DoubleSide, Mesh, MeshBasicMaterial, Quaternion, Shape, ShapeGeometry, 
 import { TOWN, blocked, keepClear, live, pondRadius } from "./town";
 import { setAim } from "./aim";
 import { isPov } from "./viewMode";
+import { dinoActivity, setActivity } from "./activity";
 import { petDog } from "./affection";
 import { DEBUG, debugActions } from "./debug";
 
@@ -290,6 +291,8 @@ export default function Dino() {
     // Pushing against something it didn't see coming (a boulder): give up and stand.
     s.stuck = s.mode === "walk" && want > 0.5 && covered < want * 0.3 ? s.stuck + dt : 0;
     if (s.stuck > 0.8) { s.target = null; s.mode = "wait"; s.until = now + 2; }
+
+    setActivity(dinoActivity(s.mode, s.bank || forceDrink.current));
 
     // Legs follow the ground actually covered, so the feet don't slide; turning on the spot steps them too.
     const walking = turning || (playing.current === WALK_CLIP ? pace.current > IDLE_BELOW : pace.current > WALK_ABOVE);

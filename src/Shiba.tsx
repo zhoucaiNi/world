@@ -6,6 +6,7 @@ import { TOWN, blocked, keepClear, live } from "./town";
 import { mixPair, night, palette } from "./theme";
 import { setAim } from "./aim";
 import { isPov } from "./viewMode";
+import { setActivity, shibaActivity } from "./activity";
 import { petDog } from "./affection";
 
 // "Shiba Inu" by Quaternius (CC0), https://poly.pizza/m/y4wdQpg767
@@ -187,6 +188,7 @@ export default function Shiba() {
     pace.current += (covered - pace.current) * Math.min(1, 10 * dt);
     live.dog.x = g.position.x;
     live.dog.z = g.position.z;
+    setActivity(shibaActivity(petting, !!target.current));
 
     // Pushing against something it didn't see coming (the campfire, the player): give up and rest.
     stuckFor.current = want > 0.5 && covered < want * 0.3 ? stuckFor.current + dt : 0;
