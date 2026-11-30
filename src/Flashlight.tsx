@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Object3D, Vector3, type SpotLight } from "three";
 import { isPov } from "./viewMode";
+import { heightAt } from "./terrain";
 
 // On the entrance path, ahead of the default spawn and clear of obstacles.
 const INTENSITY = 100;
 
-export const PICKUP: [number, number, number] = [0, 0.55, 15.2];
+export const PICKUP: [number, number, number] = [0, heightAt(0, 15.2) + 0.55, 15.2];
 
 export default function Flashlight({ owned, on, onNearby }: { owned: boolean; on: boolean; onNearby: (near: boolean) => void }) {
   const camera = useThree((s) => s.camera);

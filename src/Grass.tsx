@@ -5,6 +5,7 @@ import {
   Quaternion, ShaderChunk, Vector3,
 } from "three";
 import { seeded } from "./town";
+import { heightAt } from "./terrain";
 
 const BLADES = 9;
 // Height fractions of the blade's rows and the blade's width there; the tip is a single point.
@@ -113,7 +114,7 @@ export function Grass({ spots, material }: { spots: Spot[]; material: MeshStanda
     const up = new Vector3(0, 1, 0);
     const c = new Color();
     spots.forEach(([x, z, rot, sc], k) => {
-      im.setMatrixAt(k, m.compose(new Vector3(x, 0, z), q.setFromAxisAngle(up, rot), s.setScalar(sc)));
+      im.setMatrixAt(k, m.compose(new Vector3(x, heightAt(x, z), z), q.setFromAxisAngle(up, rot), s.setScalar(sc)));
       // Patchy lawn: neighbouring clumps drift a little lighter or darker.
       const v = 0.92 + 0.12 * (0.5 + 0.5 * Math.sin(x * 0.7 + Math.cos(z * 0.5) * 2));
       im.setColorAt(k, c.setScalar(v));

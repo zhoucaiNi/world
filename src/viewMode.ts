@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 export type ViewMode = "pov" | "overview";
 
 /** Shared, mutable: `blend` runs from 0 (first person) to 1 (overhead) and is read every frame. */
-export const viewState: { mode: ViewMode; blend: number } = { mode: "pov", blend: 0 };
+export const viewState: { mode: ViewMode; blend: number } = { mode: "overview", blend: 1 };
 
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());

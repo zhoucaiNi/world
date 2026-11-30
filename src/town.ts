@@ -222,8 +222,6 @@ const PROP_LIST: Prop[] = [
   { kind: "stall-green", at: [5.5, 6] },
   { kind: "cart", at: [-8, 5], rot: 0.2 },
   { kind: "log-stack", at: [8, 5] },
-  // The gap at z 12 holds the lane lanterns.
-  ...[-1.65, 1.65].flatMap((x) => [10.25, 13.75, 17.25].map((z): Prop => ({ kind: "hedge", at: [x, z] }))),
   // The log seats leave the side facing the plaza open.
   ...FIRE_ANGLES.map((a): Prop => ({ kind: "log", at: around(CAMPFIRE, 2, a), rot: -a - Math.PI / 2 })),
   { kind: "stool", at: around(CAMPFIRE, 2, STOOL_ANGLE) },
@@ -278,7 +276,7 @@ function dress(p: Prop): Prop[] {
       ...[0, 2.1, 4.2].map((a): Prop => ({ kind: "j-egg", at: [p.at[0] + Math.cos(a) * 0.3, p.at[1] + Math.sin(a) * 0.3], rot: a })),
     ];
     // Kept: the campfire's log seats and the town's woodland. Everything else built (stalls, benches, carts, fences,
-    // hedges, tents, pots, the fountain and its lilies) is dropped.
+    // tents, pots, the fountain and its lilies) is dropped.
     case "log": return [p];
     default: return [];
   }

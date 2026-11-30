@@ -4,6 +4,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ShaderMateria
 import { night } from "./theme";
 import { WORLD } from "./worldConfig";
 import { ISLAND_RADIUS, TOWN, TREES, blocked, onPath, seeded } from "./town";
+import { heightAt } from "./terrain";
 
 const F = WORLD.atmosphere.fireflies;
 const COUNT = F.count;
@@ -83,7 +84,7 @@ function scatter() {
     }
     if (Math.hypot(x, z) > ISLAND_RADIUS - 1.5 || blocked(x, z, 0.8)) continue;
     if (onPath(x, z, 0.5) && rnd() > 0.15) continue;
-    out.push(x, 0.3 + rnd() * 1.9, z);
+    out.push(x, heightAt(x, z) + 0.3 + rnd() * 1.9, z);
   }
   return out;
 }

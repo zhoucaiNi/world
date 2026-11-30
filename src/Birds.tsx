@@ -8,6 +8,7 @@ import { mixPair, night, palette } from "./theme";
 import { nature, trs } from "./Kit";
 import { TREES, seeded } from "./town";
 import { WORLD } from "./worldConfig";
+import { TREE_FOOT, settle } from "./terrain";
 
 const TREE_TYPES = ["tree_default", "tree_oak", "tree_detailed", "tree_pineRoundA"];
 const TREE_URLS = TREE_TYPES.map(nature);
@@ -168,7 +169,7 @@ function build(scenes: Object3D[], trees: Object3D[]) {
   const first: number[] = []; // first spot of each perch tree
   for (let k = 0; k < PERCH_TREES; k++) {
     const { t } = byAngle[Math.floor((k * TREES.length) / PERCH_TREES)];
-    const pts = canopyTop(trees[TREE_TYPES.indexOf(t.type)], trs(t.at[0], 0, t.at[1], t.turn, t.scale));
+    const pts = canopyTop(trees[TREE_TYPES.indexOf(t.type)], trs(t.at[0], settle(...t.at, TREE_FOOT), t.at[1], t.turn, t.scale));
     const a = pts[Math.floor(rnd() * pts.length)];
     let b = pts[Math.floor(rnd() * pts.length)];
     for (let tries = 0; tries < 40 && Math.hypot(a.x - b.x, a.z - b.z) < 0.5 * t.scale; tries++) b = pts[Math.floor(rnd() * pts.length)];

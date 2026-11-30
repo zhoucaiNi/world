@@ -2,7 +2,7 @@ import { lazy, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObjec
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import {
-  Color, Fog, Matrix4, MeshStandardMaterial, PlaneGeometry,
+  Color, Fog, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion,
   type DirectionalLight, type Group, type HemisphereLight, type InstancedMesh, type Material, type PointLight,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -35,6 +35,7 @@ import {
   type House, type RoofTone, type Vec2,
 } from "./town";
 import { currentHour, mixPair, night, nightAt, palette, syncUiTheme } from "./theme";
+import { TREE_FOOT, groundGeometry, heightAt, reach, restOn, settle } from "./terrain";
 
 // One material per role, created once and recoloured in place as the time changes,
 // so the halftone patch (applied once at mount) stays on them.
@@ -81,7 +82,7 @@ function useMaterials() {
       red: flat(),
       tan: flat(),
       cream: flat(),
-      ground: new MeshStandardMaterial({ flatShading: true }),
+      ground: new MeshStandardMaterial(), // smooth, or the mesh's rings show as stripes on the hills
       path: new MeshStandardMaterial({ flatShading: true }),
       water: waterMaterial(),
     };
@@ -155,7 +156,14 @@ function Props({ swaps }: { swaps: Record<"town" | "nature", Swap> }) {
     () => TOWN.props.map((p): Placement => {
       const def = PROPS[p.kind];
       const [ox, oz] = def.offset ?? [0, 0];
-      const matrix = trs(p.at[0], p.y ?? 0, p.at[1], p.rot ?? 0).multiply(trs(-ox * def.scale, 0, -oz * def.scale, def.yaw ?? 0, def.scale));
+      // Rocks narrow toward their base, so they stand upright and sink into a slope; everything else lies along it.
+      const ground = p.kind.includes("rock")
+        ? { y: settle(p.at[0], p.at[1], reach(p.kind) * 0.8), tilt: new Quaternion() }
+        : restOn(p.at[0], p.at[1], reach(p.kind) / 2);
+      const matrix = new Matrix4().makeRotationFromQuaternion(ground.tilt)
+        .setPosition(p.at[0], ground.y + (p.y ?? 0), p.at[1])
+        .multiply(trs(0, 0, 0, p.rot ?? 0))
+        .multiply(trs(-ox * def.scale, 0, -oz * def.scale, def.yaw ?? 0, def.scale));
       if (def.stretch) matrix.multiply(new Matrix4().makeScale(1, def.stretch, 1));
       return { url: def.url, swap: def.kit === "jurassic" ? jurassicSwap : swaps[def.kit], matrix };
     }),
@@ -197,7 +205,7 @@ function Paving({ material }: { material: Material }) {
 function Trees({ swap }: { swap: Swap }) {
   if (WORLD.flora) return <JurassicTrees />;
   const items = useMemo(
-    () => TREES.map(({ at, type, scale, turn }): Placement => ({ url: nature(type), swap, matrix: trs(at[0], 0, at[1], turn, scale) })),
+    () => TREES.map(({ at, type, scale, turn }): Placement => ({ url: nature(type), swap, matrix: trs(at[0], settle(...at, TREE_FOOT), at[1], turn, scale) })),
     [swap],
   );
   return <Batch items={items} />;
@@ -262,14 +270,14 @@ const LANTERN_GLASS = 1.4 * LANTERN_SCALE; // height of the glass head, where th
 
 function LampPosts({ m, lights }: { m: Materials; lights: MutableRefObject<(PointLight | null)[]> }) {
   const items = useMemo(
-    () => TOWN.lanterns.map(([x, z]): Placement => ({ url: town("lantern"), swap: () => m.lantern, matrix: trs(x, 0, z, 0, LANTERN_SCALE) })),
+    () => TOWN.lanterns.map(([x, z]): Placement => ({ url: town("lantern"), swap: () => m.lantern, matrix: trs(x, heightAt(x, z), z, 0, LANTERN_SCALE) })),
     [m],
   );
   return (
     <>
       <Batch items={items} />
       {TOWN.lanterns.map(([x, z], i) => (
-        <pointLight key={i} ref={(l) => { lights.current[i] = l; }} position={[x, LANTERN_GLASS, z]} distance={9} color="#ffcf8a" />
+        <pointLight key={i} ref={(l) => { lights.current[i] = l; }} position={[x, heightAt(x, z) + LANTERN_GLASS, z]} distance={9} color="#ffcf8a" />
       ))}
     </>
   );
@@ -298,6 +306,7 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
     town: (orig: Material) => (orig.name === "Water" ? m.water : m.prop),
     nature: natureSwap,
   }), [m, natureSwap]);
+  const ground = useMemo(() => groundGeometry(ISLAND_RADIUS + 2), []);
   const povOnly = useRef<Group>(null);
   const sun = useRef<DirectionalLight>(null);
   const hemi = useRef<HemisphereLight>(null);
@@ -387,9 +396,7 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
         shadow-camera-bottom={-ISLAND_RADIUS - 2}
       />
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow name="ground" material={m.ground}>
-        <circleGeometry args={[ISLAND_RADIUS + 2, 56]} />
-      </mesh>
+      <mesh geometry={ground} receiveShadow name="ground" material={m.ground} />
 
       {TOWN.houses.map((h, i) => (
         <Building key={i} h={h} wallMaterial={m.houses[i]} m={m} />

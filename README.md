@@ -8,7 +8,8 @@ Vite + React + TypeScript + three.js (@react-three/fiber, drei). No API keys, no
     npm run build    # typecheck + production build to dist/
     npm test         # camera, view and status logic
 
-Press V (or the Overview button) to see either world from above, with a live status over the roaming animal.
+Each visit opens above the world, with a live status over the roaming animal. Press V (or the Walk button) to go on foot,
+and again to come back up.
 
 Two worlds share one layout: the town (default) and a Jurassic park, `?world=jurassic`. Sit at the campfire and press the
 button (or F) to switch between them. Add `&debug` for developer controls: in the
@@ -19,6 +20,7 @@ Jurassic world a "Go drink · G" button sends the stegosaurus to the pond.
   collisions derived from it. The scene, the dog and the minimap all read it.
 - `src/buildings.ts`: how houses and the windmill are assembled from kit pieces.
 - `src/World.tsx`: ground, materials, lighting; renders what `town.ts` describes.
+- `src/terrain.ts`, `src/terrainMath.ts`: the hills, the level ground under built things, and what puts things on the ground.
 - `src/Minimap.tsx`: the round map in the corner.
 - `CREDITS.md`: asset credits (not shown in the app).
 - `src/Player.tsx`: shiba, click-to-walk + WASD/arrows, collisions, follow camera.

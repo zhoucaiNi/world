@@ -14,6 +14,7 @@ import { POND, POND_ROCKS, TREES, pondRadius, seeded } from "./town";
 import { WORLD } from "./worldConfig";
 import { STYLE, flatten, type StyleRole } from "./jurassicStyle";
 import { mixPair, night, palette } from "./theme";
+import { TREE_FOOT, settle } from "./terrain";
 
 type Rgb = [number, number, number];
 const STEPS = 12;
@@ -261,7 +262,7 @@ function LodPlants({ spots, material, build, tint, bands, thin }: {
     const colors = new Float32Array(spots.length * 3);
     const m = new Matrix4(), q = new Quaternion(), p = new Vector3(), sc = new Vector3();
     spots.forEach(([x, z, rot, s], i) => {
-      m.compose(p.set(x, 0, z), q.setFromAxisAngle(UP, rot), sc.setScalar(s)).toArray(matrices, i * 16);
+      m.compose(p.set(x, settle(x, z, 0.1 * s), z), q.setFromAxisAngle(UP, rot), sc.setScalar(s)).toArray(matrices, i * 16);
       colors.fill(1 - tint + tint * (0.5 + 0.5 * Math.sin(x * 1.3 + z * 0.9)), i * 3, i * 3 + 3);
     });
     return { matrices, colors };
@@ -336,7 +337,7 @@ export function JurassicTrees() {
     TREES.forEach(({ at, scale, turn }, i) => {
       const broad = rnd() < cfg.broadShare;
       kinds[i] = broad ? 2 : rnd() < 0.5 ? 0 : 1;
-      trs(at[0], 0, at[1], turn, scale * cfg.treeScale * (broad ? 0.8 : 1)).toArray(matrices, i * 16);
+      trs(at[0], settle(...at, TREE_FOOT), at[1], turn, scale * cfg.treeScale * (broad ? 0.8 : 1)).toArray(matrices, i * 16);
     });
     return { levels, matrices, kinds };
   }, [full, simple, swap, cfg]);
@@ -353,7 +354,7 @@ function LodRocks({ rocks, swap }: { rocks: Rock[]; swap: Swap }) {
   const { matrices, kinds } = useMemo(() => {
     const matrices = new Float32Array(rocks.length * 16);
     const kinds = new Uint8Array(rocks.length);
-    rocks.forEach((r, i) => { trs(r.x, r.y, r.z, r.turn, r.scale).toArray(matrices, i * 16); kinds[i] = i % gltfs.length; });
+    rocks.forEach((r, i) => { trs(r.x, r.y + settle(r.x, r.z, r.scale * 0.8), r.z, r.turn, r.scale).toArray(matrices, i * 16); kinds[i] = i % gltfs.length; });
     return { matrices, kinds };
   }, [rocks, gltfs]);
   return <LodInstances levels={levels} matrices={matrices} kinds={kinds} cull={CULL} pad={5} always={10} castShadow halftone />;

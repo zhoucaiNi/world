@@ -5,6 +5,7 @@ import {
 } from "three";
 import { seeded } from "./town";
 import { grassMaterial, wind } from "./Grass";
+import { settle } from "./terrain";
 
 export type Spot = [x: number, z: number, rotation: number, scale: number];
 type Rgb = [number, number, number];
@@ -179,7 +180,7 @@ export function Plants({ spots, material, geometry, tint }: {
     const s = new Vector3();
     const c = new Color();
     spots.forEach(([x, z, rot, sc], k) => {
-      im.setMatrixAt(k, m.compose(new Vector3(x, 0, z), q.setFromAxisAngle(UP, rot), s.setScalar(sc)));
+      im.setMatrixAt(k, m.compose(new Vector3(x, settle(x, z, 0.08 * sc), z), q.setFromAxisAngle(UP, rot), s.setScalar(sc)));
       im.setColorAt(k, c.setScalar(1 - tint + tint * (0.5 + 0.5 * Math.sin(x * 1.3 + z * 0.9))));
     });
     im.instanceMatrix.needsUpdate = true;

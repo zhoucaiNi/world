@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { WORLD } from "./worldConfig";
 import { FIRE_SEATS, live } from "./town";
+import { setViewBlend, setViewMode } from "./viewMode";
 
 // The campfire is a door between the two worlds: sit down at it and a button offers the other one. The world is chosen once when
 // the page loads (`?world=jurassic`), so switching holds the campfire view across navigation to the other value.
@@ -13,6 +14,11 @@ export const transitionView = { capture: (): string | null => null };
 // Use the shared fire-seat order: the town also has plaza benches, so SEATS indices differ.
 const arrival = new URLSearchParams(location.search).get("campfireSeat");
 export const arrivalSeat = arrival !== null && /^[0-3]$/.test(arrival) ? FIRE_SEATS[Number(arrival)] : null;
+// A visit opens in the overview, but coming through the campfire stays seated on foot.
+if (arrivalSeat) {
+  setViewMode("pov");
+  setViewBlend(0);
+}
 // Arrival is a one-time handoff; later reloads and copied URLs use the normal entrance.
 if (arrival !== null) {
   const url = new URL(location.href);
