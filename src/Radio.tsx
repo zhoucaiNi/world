@@ -7,6 +7,7 @@ import { getRadioUi, setRadioUi, useRadioUi } from "./aim";
 import { isTouchScreen } from "./Joystick";
 import { isMuted, radio, setMuted } from "./Sound";
 import { night } from "./theme";
+import { isPov } from "./viewMode";
 import { RADIO } from "./town";
 
 export const RADIO_URL = "https://radio.zhoucai.me";
@@ -50,7 +51,7 @@ export default function Radio() {
     const base = new Vector3(RADIO.at[0], RADIO.y + 0.15, RADIO.at[1]);
     const to = base.sub(camera.position);
     const dist = to.length();
-    const near = dist <= NEAR && to.angleTo(camera.getWorldDirection(new Vector3())) <= VIEW;
+    const near = isPov() && dist <= NEAR && to.angleTo(camera.getWorldDirection(new Vector3())) <= VIEW;
     if (near && !getRadioUi().near) radio.warm(); // fetch the station list now, so it can start inside the click
     let hover: "toggle" | "settings" | null = null;
     if (near && hud.current) {

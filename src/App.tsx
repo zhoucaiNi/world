@@ -21,6 +21,7 @@ import { currentHour, nightAt } from "./theme";
 import { WORLD } from "./worldConfig";
 import { DEBUG, debugActions } from "./debug";
 import { arrivalSeat, PORTAL_LABEL, switchWorld, useAtFire } from "./portal";
+import { isPov, toggleView, useIsPov, useViewMode } from "./viewMode";
 
 const TOUCH = isTouchScreen();
 document.documentElement.classList.toggle("touch-controls", TOUCH);
@@ -37,6 +38,14 @@ function SoundIcon({ level }: { level: 0 | 1 | 2 }) {
     </svg>
   );
 }
+
+// The button and the V key. Leaving the mouse locked would hide it from the button.
+function flipView() {
+  if (document.pointerLockElement) document.exitPointerLock();
+  toggleView();
+}
+
+const OVERVIEW_TIP = TOUCH ? "Drag to rotate · pinch to zoom" : "Drag or A/D to rotate · scroll or W/S to zoom";
 
 const VOLUME_LABELS: Record<Channel, string> = { master: "Master", music: "Music", fire: "Campfire", fountain: WORLD.text.waterLabel, crickets: "Crickets", birds: WORLD.text.birdsLabel };
 
@@ -88,7 +97,7 @@ export default function App() {
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [movementHint, setMovementHint] = useState(true);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (/^(w|a|s|d|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/i.test(e.key)) setMovementHint(false); };
+    const key = (e: KeyboardEvent) => { if (isPov() && /^(w|a|s|d|ArrowUp|ArrowDown|ArrowLeft|ArrowRight)$/i.test(e.key)) setMovementHint(false); };
     const touch = (e: Event) => { if ((e.target as Element).closest(".joystick")) setMovementHint(false); };
     window.addEventListener("keydown", key);
     window.addEventListener("pointerdown", touch);
@@ -104,7 +113,7 @@ export default function App() {
     if (WORLD.id !== "jurassic" || !ready) return;
     const key = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName)) return;
+      if (!isPov() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName)) return;
       if (e.key.toLowerCase() === "p" && flashlightNearby && !flashlightOwned) pickUpFlashlight();
       if (e.key.toLowerCase() === "l" && flashlightOwned) setFlashlightOn((on) => !on);
       if (e.key.toLowerCase() === "i") {
@@ -148,6 +157,19 @@ export default function App() {
     window.addEventListener("keydown", block, true);
     return () => window.removeEventListener("keydown", block, true);
   }, [paused, aboutOpen, inventoryOpen]);
+  const viewMode = useViewMode();
+  const pov = useIsPov(); // walking HUD shows only once the camera is fully back
+  useEffect(() => { document.documentElement.dataset.view = pov ? "pov" : "overview"; }, [pov]);
+  useEffect(() => {
+    if (!ready || paused) return;
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (e.key.toLowerCase() === "v") flipView();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [ready, paused]);
   const [volumes, setVolumesState] = useState(getVolumes);
   const [dpr, setDpr] = useState(MAX_DPR);
   const aim = useAim();
@@ -171,7 +193,7 @@ export default function App() {
   // Seated at the campfire, F presses the world-switch button (the mouse is locked, so the button can't be clicked).
   useEffect(() => {
     if (!atFire) return;
-    const key = (e: KeyboardEvent) => { if (e.key.toLowerCase() === "f" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) switchWorld(); };
+    const key = (e: KeyboardEvent) => { if (e.key.toLowerCase() === "f" && isPov() && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) switchWorld(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [atFire]);
@@ -208,10 +230,10 @@ export default function App() {
           )}
           <Suspense fallback={null}>
             <World onSeat={setSeatPrompt} flashlightOwned={flashlightOwned} flashlightOn={flashlightOn} onFlashlightNearby={setFlashlightNearby} />
-            {ready && !paused && seatPrompt?.action === "sit" && <Html position={[seatPrompt.seat.at[0], 0.65, seatPrompt.seat.at[1]]} center zIndexRange={[20, 0]}>
+            {ready && !paused && pov && seatPrompt?.action === "sit" && <Html position={[seatPrompt.seat.at[0], 0.65, seatPrompt.seat.at[1]]} center zIndexRange={[20, 0]}>
               <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? undefined : "E"} action="Sit" /></button>
             </Html>}
-            {ready && !paused && flashlightNearby && !flashlightOwned && <Html position={[PICKUP[0], PICKUP[1] + 0.45, PICKUP[2]]} center zIndexRange={[20, 0]}>
+            {ready && !paused && pov && flashlightNearby && !flashlightOwned && <Html position={[PICKUP[0], PICKUP[1] + 0.45, PICKUP[2]]} center zIndexRange={[20, 0]}>
               <button type="button" className="world-action interaction-prompt" onClick={pickUpFlashlight}><InteractionCue control={TOUCH ? undefined : "P"} action="Pick up flashlight" /></button>
             </Html>}
             <Halftone />
@@ -220,12 +242,12 @@ export default function App() {
         </Canvas>
       </div>
       <div className="vignette" />
-      {ready && !paused && (seatPrompt?.action === "stand" || atFire) && <div className="seat-actions">
+      {ready && !paused && pov && (seatPrompt?.action === "stand" || atFire) && <div className="seat-actions">
         {seatPrompt?.action === "stand" && <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? undefined : "E"} action="Stand" /></button>}
         {atFire && <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}><InteractionCue control={TOUCH ? undefined : "F"} action={PORTAL_LABEL} /></button>}
       </div>}
       <Minimap />
-      {locked && (
+      {locked && pov && (
         <div className={`crosshair${aim !== "off" ? " aimed" : ""}`}>
           <i className="dot" />
           <svg className="heart" viewBox="-0.6 -0.6 1.2 1.2" aria-hidden>
@@ -233,14 +255,15 @@ export default function App() {
           </svg>
         </div>
       )}
-      {(locked || TOUCH) && (
+      {(locked || TOUCH) && pov && (
         <div className={`pet-prompt interaction-prompt${aim === "aimed" ? " show" : ""}`} aria-hidden>
           {affection.happyToday ? "Happy today ♥" : <InteractionCue control={locked ? "Click" : undefined} action="Pet" />}
         </div>
       )}
 
-      {ready && movementHint && seatPrompt?.action !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
-      {ready && TOUCH && <Joystick />}
+      {ready && pov && movementHint && seatPrompt?.action !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag to look · use the stick to walk" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
+      {ready && viewMode === "overview" && <div className="hint">{OVERVIEW_TIP}</div>}
+      {ready && pov && TOUCH && <Joystick />}
       {ready && WORLD.id === "jurassic" && <JurassicInventory
         owned={flashlightOwned} on={flashlightOn} nearby={flashlightNearby} open={inventoryOpen} touch={TOUCH}
         onOpenChange={setInventoryOpen}
@@ -259,7 +282,7 @@ export default function App() {
           {affection.pets > 0 && <em key={affection.pets} aria-hidden>+5</em>}
         </div>
       )}
-      <div className="top-buttons"><button type="button" className="toggle icon-btn menu-trigger" aria-label="Open menu" onClick={() => { setPauseSection(null); setMenuOpen(true); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button></div>
+      <div className="top-buttons">{ready && <button type="button" className="toggle interaction-prompt view-toggle" onClick={(e) => { e.currentTarget.blur(); flipView(); }}><InteractionCue control={TOUCH ? undefined : "V"} action={viewMode === "overview" ? "Walk" : "Overview"} /></button>}<button type="button" className="toggle icon-btn menu-trigger" aria-label="Open menu" onClick={() => { setPauseSection(null); setMenuOpen(true); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button></div>
       {menuOpen && <div className="pause-screen" ref={pauseRef} role="dialog" aria-modal="true" aria-label="Paused" onKeyDown={(e) => { if (e.key !== "Escape") e.stopPropagation(); }} onKeyUp={(e) => e.stopPropagation()}>
         <div className="pause-content">
           <div className="pause-header"><p className="pause-title">Paused</p><button type="button" className="pause-close" aria-label="Close menu and return to world" onClick={() => { setMenuOpen(false); setInventoryOpen(false); setPauseSection(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button></div>

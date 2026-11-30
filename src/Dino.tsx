@@ -4,6 +4,7 @@ import { useAnimations, useGLTF } from "@react-three/drei";
 import { DoubleSide, Mesh, MeshBasicMaterial, Quaternion, Shape, ShapeGeometry, Vector3, type Bone, type Group } from "three";
 import { TOWN, blocked, keepClear, live, pondRadius } from "./town";
 import { setAim } from "./aim";
+import { isPov } from "./viewMode";
 import { petDog } from "./affection";
 import { DEBUG, debugActions } from "./debug";
 
@@ -158,7 +159,7 @@ export default function Dino() {
   // The one test for "the animal is within reach and in view", shared by the click and the on-screen cue.
   const inReach = (cone: number) => {
     const g = root.current;
-    if (!g) return false;
+    if (!g || !isPov()) return false;
     const to = new Vector3(g.position.x, 0.5, g.position.z).sub(camera.position);
     return Math.hypot(to.x, to.z) <= PET_RANGE && to.angleTo(camera.getWorldDirection(new Vector3())) <= cone;
   };
@@ -340,7 +341,7 @@ export default function Dino() {
         scale={SCALE}
         position={[TOWN.dog[0], 0, TOWN.dog[1]]}
         onClick={(_e: ThreeEvent<MouseEvent>) => {
-          if (pressedWith.current === "touch") pet();
+          if (pressedWith.current === "touch" && isPov()) pet();
         }}
       >
         <primitive object={scene} />

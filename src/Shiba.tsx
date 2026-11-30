@@ -5,6 +5,7 @@ import { DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, Shape, Shape
 import { TOWN, blocked, keepClear, live } from "./town";
 import { mixPair, night, palette } from "./theme";
 import { setAim } from "./aim";
+import { isPov } from "./viewMode";
 import { petDog } from "./affection";
 
 // "Shiba Inu" by Quaternius (CC0), https://poly.pizza/m/y4wdQpg767
@@ -94,7 +95,7 @@ export default function Shiba() {
   // The one test for "the shiba is within reach and in view", shared by the click and the on-screen cue.
   const inReach = (cone: number) => {
     const g = root.current;
-    if (!g) return false;
+    if (!g || !isPov()) return false;
     const to = new Vector3(g.position.x, 0.5, g.position.z).sub(camera.position);
     return Math.hypot(to.x, to.z) <= PET_RANGE && to.angleTo(camera.getWorldDirection(new Vector3())) <= cone;
   };
@@ -229,7 +230,7 @@ export default function Shiba() {
         scale={SHIBA_SCALE}
         position={[TOWN.dog[0], 0, TOWN.dog[1]]}
         onClick={(e: ThreeEvent<MouseEvent>) => {
-          if (pressedWith.current === "touch") pet();
+          if (pressedWith.current === "touch" && isPov()) pet();
         }}
       />
       <mesh ref={heart} geometry={heartGeometry} visible={false} userData={{ noHalftone: true }} renderOrder={10}>
