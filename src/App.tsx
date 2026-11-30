@@ -22,6 +22,8 @@ import { WORLD } from "./worldConfig";
 import { DEBUG, debugActions } from "./debug";
 import { arrivalSeat, PORTAL_LABEL, switchWorld, useAtFire } from "./portal";
 import { isPov, toggleView, useIsPov, useViewMode } from "./viewMode";
+import AnimalTag from "./AnimalTag";
+import { useActivity } from "./activity";
 
 const TOUCH = isTouchScreen();
 document.documentElement.classList.toggle("touch-controls", TOUCH);
@@ -159,6 +161,7 @@ export default function App() {
   }, [paused, aboutOpen, inventoryOpen]);
   const viewMode = useViewMode();
   const pov = useIsPov(); // walking HUD shows only once the camera is fully back
+  const activity = useActivity();
   useEffect(() => { document.documentElement.dataset.view = pov ? "pov" : "overview"; }, [pov]);
   useEffect(() => {
     if (!ready || paused) return;
@@ -230,6 +233,7 @@ export default function App() {
           )}
           <Suspense fallback={null}>
             <World onSeat={setSeatPrompt} flashlightOwned={flashlightOwned} flashlightOn={flashlightOn} onFlashlightNearby={setFlashlightNearby} />
+            {ready && !paused && <AnimalTag />} {/* after World, so it follows this frame's camera */}
             {ready && !paused && pov && seatPrompt?.action === "sit" && <Html position={[seatPrompt.seat.at[0], 0.65, seatPrompt.seat.at[1]]} center zIndexRange={[20, 0]}>
               <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? undefined : "E"} action="Sit" /></button>
             </Html>}
@@ -242,6 +246,7 @@ export default function App() {
         </Canvas>
       </div>
       <div className="vignette" />
+      <p className="visually-hidden" role="status">{viewMode === "overview" ? `${WORLD.text.animalName}: ${WORLD.text.activity[activity]}` : ""}</p>
       {ready && !paused && pov && (seatPrompt?.action === "stand" || atFire) && <div className="seat-actions">
         {seatPrompt?.action === "stand" && <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); seat.toggle(); }}><InteractionCue control={TOUCH ? undefined : "E"} action="Stand" /></button>}
         {atFire && <button type="button" className="world-action interaction-prompt" onClick={(e) => { e.currentTarget.blur(); switchWorld(); }}><InteractionCue control={TOUCH ? undefined : "F"} action={PORTAL_LABEL} /></button>}

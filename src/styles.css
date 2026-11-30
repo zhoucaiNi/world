@@ -526,3 +526,6 @@ html.touch-controls .view-toggle { padding-left: 12px; }
 html.touch-controls .view-toggle:hover { background: var(--card); color: var(--ink); }
 /* Overhead view: the walking HUD steps aside (hidden, not unmounted, so open panels stay as they were). */
 :root[data-view="overview"] :is(.minimap, .affection, .ranger-helper, .gear-hud, .vignette) { display: none; }
+/* The status tag over the animal in the overhead view: a prompt without a key, that drags pass through. */
+.interaction-prompt.animal-tag { padding-left: 12px; pointer-events: none; transform: translateY(calc(-50% - 4px)); } /* sits above its anchor, clear of the animal */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

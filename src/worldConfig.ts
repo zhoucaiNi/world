@@ -1,6 +1,8 @@
 // Which world to show, chosen once at load: `?world=jurassic`, otherwise the town (the default).
 // Everything that differs between the two worlds lives here; the layout in town.ts is shared.
 
+import type { Activity } from "./activity";
+
 type Pair = readonly [string, string]; // [day, night] colour, like `palette` in theme.ts
 type Swap = readonly (readonly [readonly number[], number])[]; // atlas colour -> palette tone index (see Birds.tsx)
 
@@ -38,8 +40,11 @@ export type WorldConfig = {
     broadShare: number; // share of conifers that are the broad kind; the rest are tall and narrow
   };
   overview: { treeScale: number; nightLift: number }; // from above only: conifer size, and extra fill light at night
+  marker: { radius: number; height: number }; // overhead view: the ring under the animal and its tag height, metres
   affectionCookie: string;
   text: {
+    animalName: string;
+    activity: Record<Activity, string>; // what the animal is doing, on its overhead tag
     intro: string; // about-dialog opening line
     dogAbout: string; // sentence after "Pet the dog"
     affectionTitle: string;
@@ -76,8 +81,11 @@ const town: WorldConfig = {
   },
   flora: null,
   overview: { treeScale: 1, nightLift: 0 },
+  marker: { radius: 1.6, height: 2.4 },
   affectionCookie: "world-dog",
   text: {
+    animalName: "Shiba",
+    activity: { resting: "Resting", wandering: "Wandering", toWater: "Heading to the water", drinking: "Drinking", greeting: "Enjoying a pet" },
     intro: "A tiny town you can wander around. It's still being built, so things will keep changing.",
     dogAbout: "A shiba wanders the town.",
     affectionTitle: "The shiba's affection for you. Pet it once a day; it loses 1 for each day you skip.",
@@ -126,8 +134,11 @@ const jurassic: WorldConfig = {
   },
   flora: { ferns: 950, fernModels: 280, cycads: 75, treeFerns: 65, horsetails: 80, boulders: 32, treeScale: 0.7, broadShare: 0.2 },
   overview: { treeScale: 0.45, nightLift: 3.5 }, // full-height conifers hide the island, and its night is near black
+  marker: { radius: 2.8, height: 3.3 },
   affectionCookie: "world-dino",
   text: {
+    animalName: "Stegosaurus",
+    activity: { resting: "Resting", wandering: "Wandering", toWater: "Heading to the water", drinking: "Drinking", greeting: "Greeting you" },
     intro: "A patch of Jurassic wilderness you can wander: ferns, conifers and a watering hole. It's still being built, so things will keep changing.",
     dogAbout: "A dinosaur roams the wild.",
     affectionTitle: "The dinosaur's trust in you. Pet it once a day; it loses 1 for each day you skip.",
