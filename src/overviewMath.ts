@@ -3,7 +3,8 @@
 export const FIT_RADIUS = 31; // island radius 28 plus its rim and a margin
 export const POV_FOV = 70;
 export const OVERVIEW_FOV = 30; // narrow, for a near-isometric look
-export const ELEVATION = (50 * Math.PI) / 180; // how far the overhead camera looks down
+export const ELEVATION = (50 * Math.PI) / 180; // how far the overhead camera looks down on arrival
+export const TILT = { min: (25 * Math.PI) / 180, max: (85 * Math.PI) / 180 }; // straight down would leave "up" undefined
 export const ZOOM = { min: 0.55, max: 1.15 }; // multiples of the fitted distance
 export const BLEND_SECONDS = 0.9;
 
@@ -29,6 +30,8 @@ export function stepBlend(blend: number, target: 0 | 1, dt: number, instant: boo
 export const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
 export const clampZoom = (zoom: number) => Math.min(ZOOM.max, Math.max(ZOOM.min, zoom));
+
+export const clampElevation = (angle: number) => Math.min(TILT.max, Math.max(TILT.min, angle));
 
 /** A value eased from its walking setting to its overhead one as the camera rises. */
 export const eased = (from: number, to: number, blend: number) => from + (to - from) * smoothstep(blend);

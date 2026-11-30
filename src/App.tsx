@@ -47,7 +47,7 @@ function flipView() {
   toggleView();
 }
 
-const OVERVIEW_TIP = TOUCH ? "Drag to rotate · pinch to zoom · tap Walk to explore" : "Drag or A/D to rotate · scroll or W/S to zoom · V to walk";
+const OVERVIEW_TIP = TOUCH ? "Drag to rotate and tilt · pinch to zoom · tap Walk to explore" : "Drag or A/D to rotate · drag or R/F to tilt · scroll or W/S to zoom · V to walk";
 
 const VOLUME_LABELS: Record<Channel, string> = { master: "Master", music: "Music", fire: "Campfire", fountain: WORLD.text.waterLabel, crickets: "Crickets", birds: WORLD.text.birdsLabel };
 
