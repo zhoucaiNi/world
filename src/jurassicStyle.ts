@@ -1,5 +1,5 @@
 // One look for every Jurassic mesh: flat-shaded, matte, a few flat palette colours, no painted textures.
-// Loaded models (conifers, boulders) are flattened by `flatten`; the procedural plants use the same hexes below.
+// Loaded models (conifers, boulders) are flattened by `flatten`; the ferns, trunks and stalks take the same hexes below.
 import { DoubleSide, CanvasTexture, Color, MeshStandardMaterial, type Material, type Texture } from "three";
 
 /** The deliberate set of foliage greens (hue shifts a little per species), plus bark, rock and bone tones. */
@@ -9,7 +9,6 @@ export const STYLE = {
   cycad: "#4a8a46",
   treeFern: "#69a554",
   horsetail: "#7cab57",
-  rachis: "#6e8040",
   bark: "#76593d",
   trunk: "#5b4733",
   rock: "#7a7668",
