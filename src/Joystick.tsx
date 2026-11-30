@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { DEBUG } from "./debug";
-import { inStickZone, stickInput } from "./joystickMath";
+import { stickInput } from "./joystickMath";
 
-/** Analogue walk input in [-1, 1]²: x right, y forward. Player reads it every frame. */
+/** Analogue input in [-1, 1]²: x turns right, y walks forward. Player reads it every frame. */
 export const stick = { x: 0, y: 0 };
 
 export const isTouchScreen = () => {
@@ -12,13 +12,15 @@ export const isTouchScreen = () => {
 
 const TOUCH = isTouchScreen();
 
-/** True when a press on the world belongs to the joystick, so it must not also look around.
- *  The mouse only counts with `&debug`, for trying touch controls on a desktop. */
-export const startsStick = (e: PointerEvent) =>
-  TOUCH && (e.pointerType !== "mouse" || DEBUG) && inStickZone(e.clientX, window.innerWidth);
+let holding = false; // a finger is on the joystick
 
-/** A floating thumbstick: it forms where a finger lands on the left half of the world, lasts while that finger is down,
- *  and goes away on release. Only presses on the canvas count, so buttons and prompts keep their taps. */
+/** True when a press on the world will become the joystick, so it must not also look around: the first finger,
+ *  anywhere. Later fingers look. The mouse only counts with `&debug`, for trying touch controls on a desktop.
+ *  Ask from a canvas listener, which runs before the joystick's own window listener takes the press. */
+export const startsStick = (e: PointerEvent) => TOUCH && !holding && (e.pointerType !== "mouse" || DEBUG);
+
+/** A floating thumbstick: it forms where the first finger lands on the world, lasts while that finger is down, and
+ *  goes away on release. Only presses on the canvas count, so buttons and prompts keep their taps. */
 export default function Joystick({ onStart }: { onStart: () => void }) {
   const base = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
@@ -31,6 +33,7 @@ export default function Joystick({ onStart }: { onStart: () => void }) {
     let held: { id: number; x: number; y: number } | null = null;
     const release = () => {
       held = null;
+      holding = false;
       stick.x = 0;
       stick.y = 0;
       el.hidden = true;
@@ -38,6 +41,7 @@ export default function Joystick({ onStart }: { onStart: () => void }) {
     const down = (e: PointerEvent) => {
       if (held || !(e.target instanceof HTMLCanvasElement) || !startsStick(e)) return;
       held = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      holding = true;
       el.style.left = `${e.clientX}px`;
       el.style.top = `${e.clientY}px`;
       dot.style.transform = "";

@@ -8,11 +8,13 @@ import { isPov } from "./viewMode";
 import { updateSound } from "./Sound";
 import { FOUNTAIN_AT } from "./Fountain";
 import { startsStick, stick } from "./Joystick";
+import { stickTurn } from "./joystickMath";
 
 const EYE = 1.2; // eye height
 const SPEED = 4;
 const MOUSE_LOOK = 0.0025; // rad per mouse count while the pointer is locked
 const TOUCH_LOOK = 0.004; // rad per dragged pixel on touch screens
+const STICK_TURN = 2.2; // rad/s with the joystick pushed fully sideways
 const PITCH_MIN = -0.7;
 const PITCH_MAX = 0.5;
 const RADIUS = 0.4;
@@ -120,7 +122,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
 
     let drag: { id: number; x: number; y: number } | null = null;
     const pDown = (e: PointerEvent) => {
-      if (sit.current || !isPov() || startsStick(e)) return; // the left half of a touch screen walks
+      if (sit.current || !isPov() || startsStick(e)) return; // that finger is the joystick
       if (e.pointerType === "mouse") {
         if (document.pointerLockElement !== canvas) {
           // Rejects if asked again too soon after Esc; the next click tries again.
@@ -165,6 +167,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     // Away from first person nothing walks; an unmounted joystick never releases, so clear it before it is read.
     if (!isPov()) { h.clear(); stick.x = 0; stick.y = 0; }
 
+    if (!sit.current) yaw.current -= stickTurn(stick.x) * STICK_TURN * dt;
     const fwd = new Vector3(-Math.sin(yaw.current), 0, -Math.cos(yaw.current));
     const right = new Vector3(-fwd.z, 0, fwd.x);
     const dir = new Vector3();
@@ -173,11 +176,11 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     if (h.has("right")) dir.add(right);
     if (h.has("left")) dir.sub(right);
 
-    // Keyboard keeps full speed; the stick scales it by how far it is pushed.
+    // Keyboard keeps full speed; the stick scales it by how far it is pushed up or down.
     let speed = SPEED;
     if (dir.lengthSq() > 0) dir.normalize();
-    else speed *= Math.min(1, Math.hypot(stick.x, stick.y));
-    dir.addScaledVector(fwd, stick.y).addScaledVector(right, stick.x);
+    else speed *= Math.min(1, Math.abs(stick.y));
+    dir.addScaledVector(fwd, stick.y);
     const s = sit.current;
     const moving = !s && dir.lengthSq() > 0;
     let eye = 0;

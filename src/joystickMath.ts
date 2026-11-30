@@ -4,11 +4,13 @@ export const STICK_BASE = 110; // px, matching .joystick in styles.css
 export const STICK_KNOB = 46;
 export const STICK_TRAVEL = (STICK_BASE - STICK_KNOB) / 2; // how far the knob moves from the centre
 const DEAD = 0.12;
+const TURN_DEAD = 0.2; // sideways slack, so a roughly forward push walks straight
 
-/** A finger landing on the left half of the screen walks; the right half looks around. */
-export const inStickZone = (x: number, width: number) => x < width / 2;
+/** The stick's sideways input as a turn rate in [-1, 1] (right positive). */
+export const stickTurn = (x: number) =>
+  Math.abs(x) <= TURN_DEAD ? 0 : (Math.sign(x) * (Math.abs(x) - TURN_DEAD)) / (1 - TURN_DEAD);
 
-/** From the finger's offset to where it landed: walk input in [-1, 1] (y forward) and where to draw the knob. */
+/** From the finger's offset to where it landed: input in [-1, 1] (x right, y forward) and where to draw the knob. */
 export function stickInput(dx: number, dy: number) {
   const length = Math.hypot(dx, dy);
   const clamp = length > STICK_TRAVEL ? STICK_TRAVEL / length : 1;

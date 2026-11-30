@@ -374,7 +374,7 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
   .hint { bottom: calc(90px + env(safe-area-inset-bottom)); }
   .hint.hint-obscured { display: none; }
 }
-/* Touch movement starts anywhere on the left half; the bag and seated actions sit on the right. */
+/* Touch movement starts anywhere on the world; the bag and seated actions sit on the right. */
 html.touch-controls .hint { bottom: calc(20px + env(safe-area-inset-bottom)); width: min(240px, calc(100vw - 160px)); }
 html.touch-controls .gear-hud { bottom: calc(20px + env(safe-area-inset-bottom)); width: min(195px, calc(50vw - 20px)); }
 html.touch-controls .gear-launcher { min-width: 0; min-height: 48px; }

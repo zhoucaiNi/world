@@ -51,7 +51,7 @@ const OVERVIEW_TIP = TOUCH ? "Drag to rotate · pinch to zoom" : "Drag or A/D to
 
 const VOLUME_LABELS: Record<Channel, string> = { master: "Master", music: "Music", fire: "Campfire", fountain: WORLD.text.waterLabel, crickets: "Crickets", birds: WORLD.text.birdsLabel };
 
-const TIP = TOUCH ? "Drag on the left to walk, on the right to look around." : "Click to look around, WASD or arrows to walk.";
+const TIP = TOUCH ? "Drag anywhere to walk and turn." : "Click to look around, WASD or arrows to walk.";
 
 // Same clock and night threshold the world uses (see syncUiTheme).
 function Clock() {
@@ -264,7 +264,7 @@ export default function App() {
         </div>
       )}
 
-      {ready && pov && movementHint && seatPrompt?.action !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag left to walk · drag right to look" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
+      {ready && pov && movementHint && seatPrompt?.action !== "stand" && <div className={`hint${WORLD.id === "jurassic" && (inventoryOpen || flashlightNearby || seatPrompt) ? " hint-obscured" : ""}`}>{TOUCH ? "Drag to walk and turn · second finger looks" : "Click to look around · WASD or arrows to walk · Esc frees the mouse"}</div>}
       {ready && viewMode === "overview" && <div className="hint">{OVERVIEW_TIP}</div>}
       {ready && pov && TOUCH && <Joystick onStart={() => setMovementHint(false)} />}
       {ready && WORLD.id === "jurassic" && <JurassicInventory
