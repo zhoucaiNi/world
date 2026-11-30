@@ -37,6 +37,7 @@ export type WorldConfig = {
     treeScale: number; // conifer scale relative to the town tree at the same spot
     broadShare: number; // share of conifers that are the broad kind; the rest are tall and narrow
   };
+  overview: { treeScale: number; nightLift: number }; // from above only: conifer size, and extra fill light at night
   affectionCookie: string;
   text: {
     intro: string; // about-dialog opening line
@@ -74,6 +75,7 @@ const town: WorldConfig = {
     sky: { haze: null, mountains: false },
   },
   flora: null,
+  overview: { treeScale: 1, nightLift: 0 },
   affectionCookie: "world-dog",
   text: {
     intro: "A tiny town you can wander around. It's still being built, so things will keep changing.",
@@ -123,6 +125,7 @@ const jurassic: WorldConfig = {
     sky: { haze: "#ffd89a", mountains: true },
   },
   flora: { ferns: 950, fernModels: 280, cycads: 75, treeFerns: 65, horsetails: 80, boulders: 32, treeScale: 0.7, broadShare: 0.2 },
+  overview: { treeScale: 0.45, nightLift: 3.5 }, // full-height conifers hide the island, and its night is near black
   affectionCookie: "world-dino",
   text: {
     intro: "A patch of Jurassic wilderness you can wander: ferns, conifers and a watering hole. It's still being built, so things will keep changing.",

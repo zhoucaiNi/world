@@ -8,6 +8,9 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import Player, { type SeatPrompt } from "./Player";
 import Overview from "./Overview";
+import { nightLift, smoothstep } from "./overviewMath";
+import { viewState } from "./viewMode";
+import { halftoneFlat } from "./Halftone";
 import Sky, { LightShafts, Mist, fogColourAt } from "./Sky";
 import { WORLD } from "./worldConfig";
 // One animal per world, loaded on demand: the shiba in the town, the stegosaurus in the park. They share no code.
@@ -232,6 +235,9 @@ function Lawn({ grass, bush, yellow, purple }: Record<"grass" | "bush" | "yellow
     horsetails: spots(53, fl.horsetails, 0.8, 1.4, 0.4, 0.8, true),
     boulders: spots(61, fl.boulders, 0.5, 1.3, 1.0, 1.4),
   }, [fl]);
+  // Grass blades and flowers are too fine to read from above.
+  const fine = useRef<Group>(null);
+  useFrame(() => { if (fine.current) fine.current.visible = viewState.blend < 0.5; });
   const layout = useMemo(() => ({
     grass: spots(11, 1400, 1.0, 1.7),
     bush: spots(37, 50, 1.6, 2.4),
@@ -241,10 +247,12 @@ function Lawn({ grass, bush, yellow, purple }: Record<"grass" | "bush" | "yellow
   if (prehistoric) return <JurassicLawn layout={prehistoric} />;
   return (
     <>
-      <Grass spots={layout.grass} material={grass} />
       <Bushes spots={layout.bush} material={bush} />
-      <Flowers spots={layout.yellow} material={yellow} />
-      <Flowers spots={layout.purple} material={purple} />
+      <group ref={fine}>
+        <Grass spots={layout.grass} material={grass} />
+        <Flowers spots={layout.yellow} material={yellow} />
+        <Flowers spots={layout.purple} material={purple} />
+      </group>
     </>
   );
 }
@@ -271,6 +279,7 @@ const A = WORLD.atmosphere;
 const [DAY_SUN, NIGHT_MOON] = A.sunPos;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const NIGHT_MUL = new Color("#7682ad");
+const CLEAR_FOG = { near: 600, far: 800 }; // beyond the farthest the overhead camera can be from the island
 
 export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashlightNearby }: { onSeat: (s: SeatPrompt) => void; flashlightOwned: boolean; flashlightOn: boolean; onFlashlightNearby: (near: boolean) => void }) {
   const m = useMaterials();
@@ -289,6 +298,7 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
     town: (orig: Material) => (orig.name === "Water" ? m.water : m.prop),
     nature: natureSwap,
   }), [m, natureSwap]);
+  const povOnly = useRef<Group>(null);
   const sun = useRef<DirectionalLight>(null);
   const hemi = useRef<HemisphereLight>(null);
   const lamps = useRef<(PointLight | null)[]>([]);
@@ -310,7 +320,12 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
     mixPair(palette.sky, t, fixed.sky);
     scene.background = fixed.sky;
     fogColourAt(t, fixed.fog.color);
+    const above = smoothstep(viewState.blend);
+    fixed.fog.near = lerp(A.fog.near, CLEAR_FOG.near, above);
+    fixed.fog.far = lerp(A.fog.far, CLEAR_FOG.far, above);
     scene.fog = fixed.fog;
+    halftoneFlat.value = above;
+    if (povOnly.current) povOnly.current.visible = viewState.blend < 0.5; // haze that only makes sense from the ground
 
     // Kit materials multiply their texture: tint walls toward each house's pastel, darken bluish at night.
     fixed.nightMul.set("#ffffff").lerp(NIGHT_MUL, t);
@@ -342,7 +357,7 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
     if (hemi.current) {
       mixPair(palette.hemiSky, t, hemi.current.color);
       mixPair(palette.hemiGround, t, hemi.current.groundColor);
-      hemi.current.intensity = lerp(A.hemi[0], A.hemi[1], t);
+      hemi.current.intensity = lerp(A.hemi[0], A.hemi[1], t) * nightLift(WORLD.overview.nightLift, t, viewState.blend);
     }
     if (sun.current) {
       mixPair(palette.sun, t, sun.current.color);
@@ -357,8 +372,10 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
   return (
     <>
       <Sky />
-      {A.mist > 0 && <Mist />}
-      {A.shafts > 0 && <LightShafts />}
+      <group ref={povOnly}>
+        {A.mist > 0 && <Mist />}
+        {A.shafts > 0 && <LightShafts />}
+      </group>
       <hemisphereLight ref={hemi} />
       <directionalLight
         ref={sun}

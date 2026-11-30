@@ -11,8 +11,11 @@ const FAR = 14; // the halftone is fully on from here out
 const LEVELS = 6; // dot sizes are stepped into this many bands
 const ANGLE = Math.PI / 4; // dot lattice angle on the surface
 
+/** 1 draws no dots: the overhead view reads cleaner flat, with the same day shading. */
+export const halftoneFlat = { value: 0 };
+
 // uNight is the shared theme value (0 day, 1 night), so time changes apply without recompiling.
-const uniforms = { uCell: { value: CELL }, uNight: night };
+const uniforms = { uCell: { value: CELL }, uNight: night, uFlat: halftoneFlat };
 
 // Patches a MeshStandardMaterial so its shading is drawn as halftone dots.
 // Dot size follows the angle between the surface and the sun (N.L). The dot
@@ -27,6 +30,7 @@ function patch(mat: MeshStandardMaterial, scaleMul = 1) {
     shader.uniforms.uCell = uniforms.uCell;
     shader.uniforms.uScaleMul = { value: scaleMul };
     shader.uniforms.uNight = uniforms.uNight;
+    shader.uniforms.uFlat = uniforms.uFlat;
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -41,7 +45,7 @@ function patch(mat: MeshStandardMaterial, scaleMul = 1) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "uniform float uCell;\nuniform float uNight;\nvarying vec3 vHtPos;\nvarying vec3 vHtNrm;\nvarying float vHtScale;\nvoid main() {",
+        "uniform float uCell;\nuniform float uNight;\nuniform float uFlat;\nvarying vec3 vHtPos;\nvarying vec3 vHtNrm;\nvarying float vHtScale;\nvoid main() {",
       )
       .replace(
         "#include <opaque_fragment>",
@@ -66,7 +70,7 @@ function patch(mat: MeshStandardMaterial, scaleMul = 1) {
           #define HT_DOT(rad) ((1.0 - smoothstep((rad) - aa, (rad) + aa, r)) * step(0.001, (rad)))
 
           // 0 near the camera, 1 in the distance.
-          float far = smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, length(vViewPosition));
+          float far = smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, length(vViewPosition)) * (1.0 - uFlat);
 
           // Day: pastel albedo with a gentle sun-angle shade at every distance (so walls keep their
           // colour as you walk up to them); soft tone-on-tone dots fade in with distance.

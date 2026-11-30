@@ -29,3 +29,9 @@ export function stepBlend(blend: number, target: 0 | 1, dt: number, instant: boo
 export const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
 export const clampZoom = (zoom: number) => Math.min(ZOOM.max, Math.max(ZOOM.min, zoom));
+
+/** A value eased from its walking setting to its overhead one as the camera rises. */
+export const eased = (from: number, to: number, blend: number) => from + (to - from) * smoothstep(blend);
+
+/** Multiplier for the night fill light, so a dark world can still be read from above. */
+export const nightLift = (lift: number, night: number, blend: number) => 1 + lift * night * smoothstep(blend);

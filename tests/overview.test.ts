@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ELEVATION, clampZoom, fitDistance, orbitPosition, stepBlend } from "../src/overviewMath.ts";
+import { ELEVATION, clampZoom, eased, fitDistance, nightLift, orbitPosition, stepBlend } from "../src/overviewMath.ts";
 import { isPov, setViewBlend, setViewMode } from "../src/viewMode.ts";
 
 const near = (a: number, b: number, tol = 0.2) => assert.ok(Math.abs(a - b) < tol, `${a} != ${b}`);
@@ -32,4 +32,14 @@ test("first person resumes only after the camera is back", () => {
   assert.equal(isPov(), false);
   setViewBlend(0);
   assert.equal(isPov(), true);
+});
+test("shrinks toward the target as the camera rises", () => {
+  assert.equal(eased(1, 0.45, 0), 1);
+  near(eased(1, 0.45, 0.5), 0.725, 1e-9);
+  near(eased(1, 0.45, 1), 0.45, 1e-9);
+});
+test("lifts the park night only from above", () => {
+  assert.equal(nightLift(3.5, 1, 0), 1);
+  assert.equal(nightLift(3.5, 0, 1), 1);
+  near(nightLift(3.5, 1, 1), 4.5, 1e-9);
 });
