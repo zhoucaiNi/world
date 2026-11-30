@@ -4,6 +4,7 @@ import { Vector3 } from "three";
 import { SEATS, TOWN, keepClear, live, type Seat } from "./town";
 import { arrivalSeat, setAtFire, transitionView } from "./portal";
 import { night } from "./theme";
+import { isPov } from "./viewMode";
 import { updateSound } from "./Sound";
 import { FOUNTAIN_AT } from "./Fountain";
 import { stick } from "./Joystick";
@@ -93,6 +94,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     const down = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (!isPov()) return; // the overhead view has its own keys
       if (e.key.toLowerCase() === "e" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { seat.toggle(); return; }
       if (sit.current) { // locked: movement keys and Esc stand up, nothing else acts
         if (!e.repeat && (e.key === "Escape" || KEYS[e.key.toLowerCase()]) && sit.current.down) seat.toggle();
@@ -118,7 +120,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
 
     let drag: { id: number; x: number; y: number } | null = null;
     const pDown = (e: PointerEvent) => {
-      if (sit.current) return;
+      if (sit.current || !isPov()) return;
       if (e.pointerType === "mouse") {
         if (document.pointerLockElement !== canvas) {
           // Rejects if asked again too soon after Esc; the next click tries again.
@@ -129,6 +131,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
       if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     };
     const pMove = (e: PointerEvent) => {
+      if (!isPov()) { drag = null; return; }
       if (sit.current) return;
       if (document.pointerLockElement === canvas) { look(e.movementX, e.movementY, MOUSE_LOOK); return; }
       if (!drag || e.pointerId !== drag.id) return;
@@ -159,6 +162,8 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     dt = Math.min(dt, 0.05);
     const p = pos.current;
     const h = held.current;
+    // Away from first person nothing walks; an unmounted joystick never releases, so clear it before it is read.
+    if (!isPov()) { h.clear(); stick.x = 0; stick.y = 0; }
 
     const fwd = new Vector3(-Math.sin(yaw.current), 0, -Math.cos(yaw.current));
     const right = new Vector3(-fwd.z, 0, fwd.x);

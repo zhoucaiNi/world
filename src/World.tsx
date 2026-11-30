@@ -7,6 +7,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import Player, { type SeatPrompt } from "./Player";
+import Overview from "./Overview";
 import Sky, { LightShafts, Mist, fogColourAt } from "./Sky";
 import { WORLD } from "./worldConfig";
 // One animal per world, loaded on demand: the shiba in the town, the stegosaurus in the park. They share no code.
@@ -392,6 +393,7 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
       <LampPosts m={m} lights={lamps} />
       <Animal />
       <Player onSeat={onSeat} />
+      <Overview /> {/* after Player: it blends the camera Player wrote */}
     </>
   );
 }
