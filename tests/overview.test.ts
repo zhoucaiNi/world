@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ELEVATION, clampZoom, eased, fitDistance, nightLift, orbitPosition, stepBlend } from "../src/overviewMath.ts";
+import { ELEVATION, TILT, clampElevation, clampZoom, eased, fitDistance, nightLift, orbitPosition, stepBlend } from "../src/overviewMath.ts";
 import { isPov, setViewBlend, setViewMode, viewState } from "../src/viewMode.ts";
 
 const near = (a: number, b: number, tol = 0.2) => assert.ok(Math.abs(a - b) < tol, `${a} != ${b}`);
@@ -25,6 +25,12 @@ test("zoom is limited", () => {
 });
 test("opens in the overhead view, already there", () => {
   assert.deepEqual(viewState, { mode: "overview", blend: 1 });
+});
+test("tilt is limited, short of level and of straight down", () => {
+  assert.equal(clampElevation(0), TILT.min);
+  assert.equal(clampElevation(2), TILT.max);
+  assert.equal(clampElevation(ELEVATION), ELEVATION);
+  assert.ok(TILT.min > 0 && TILT.max < Math.PI / 2);
 });
 test("first person resumes only after the camera is back", () => {
   setViewMode("pov");

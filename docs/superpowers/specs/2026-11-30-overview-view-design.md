@@ -37,7 +37,8 @@ Status: **approved 2026-11-30**, with the mockup findings below. Mockups: https:
 ```
 
 - Camera: tilted 50° down, narrow lens (30°) for a near-isometric look, framing the whole island on any screen shape.
-  North is up when you enter. Rotate and zoom (0.55x to 1.15x of the fitted distance); no panning.
+  North is up when you enter. Rotate, tilt (25° to 85°, added later on 2026-11-30; drag up or down, or R/F) and zoom
+  (0.55x to 1.15x of the fitted distance); no panning.
 - Transition: 0.9 s flight; instant when the system asks for reduced motion.
 - Returning puts you back exactly where you were, still seated if you were sitting.
 - While not walking: no movement, sitting, petting, radio, flashlight, bag or world switching.

@@ -70,7 +70,7 @@ export default function About({ onClose, touch }: { onClose: () => void; touch: 
             <span className="about-icon">{EYE}</span>
             <div>
               <b>Overview</b>
-              <p>{touch ? "You start above the world. Drag to rotate, pinch to zoom, tap Walk to go on foot, and tap Overview to come back up." : "You start above the world. Drag to rotate, scroll to zoom, press V or Esc to walk, and V to come back up."}</p>
+              <p>{touch ? "You start above the world. Drag to rotate and tilt, pinch to zoom, tap Walk to go on foot, and tap Overview to come back up." : "You start above the world. Drag to rotate and tilt (or use A/D and R/F), scroll to zoom, press V or Esc to walk, and V to come back up."}</p>
             </div>
           </li>
           <li>

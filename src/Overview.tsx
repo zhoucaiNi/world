@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Matrix4, Quaternion, Vector3, type PerspectiveCamera } from "three";
 import {
-  ELEVATION, FIT_RADIUS, OVERVIEW_FOV, POV_FOV, clampZoom, fitDistance, orbitPosition, smoothstep, stepBlend,
+  ELEVATION, FIT_RADIUS, OVERVIEW_FOV, POV_FOV, clampElevation, clampZoom, fitDistance, orbitPosition, smoothstep, stepBlend,
 } from "./overviewMath";
 import { setViewBlend, setViewMode, viewState } from "./viewMode";
 
@@ -10,21 +10,25 @@ const POV_NEAR = 0.1;
 const OVERVIEW_NEAR = 2; // from far above, a close near plane makes the flat ground layers flicker
 const DRAG_TURN = 0.006; // rad per dragged pixel
 const KEY_TURN = 1.2; // rad/s
+const DRAG_TILT = 0.004; // rad per dragged pixel
+const KEY_TILT = 0.8; // rad/s
 const KEY_ZOOM = 0.8; // exponent per second
 const WHEEL_ZOOM = 0.001; // exponent per wheel unit
 const KEYS: Record<string, string> = {
   a: "left", arrowleft: "left", d: "right", arrowright: "right",
   w: "in", arrowup: "in", s: "out", arrowdown: "out",
+  r: "higher", f: "lower",
 };
 const ORIGIN = new Vector3();
 const UP = new Vector3(0, 1, 0);
 
 /** The overhead camera. Mounted after Player: each frame it blends the first-person pose Player wrote toward a
- *  tilted view of the whole island. Drag or A/D rotates, wheel, pinch or W/S zooms, Esc goes back to walking. */
+ *  tilted view of the whole island. Drag or A/D rotates, drag or R/F tilts, wheel, pinch or W/S zooms, Esc goes back to walking. */
 export default function Overview() {
   const canvas = useThree((s) => s.gl.domElement);
   const yaw = useRef(0);
   const zoom = useRef(1);
+  const elevation = useRef(ELEVATION);
   const held = useRef(new Set<string>());
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const reduced = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)"), []);
@@ -46,7 +50,11 @@ export default function Overview() {
       const pinching = pointers.current.size === 2;
       const before = pinching ? spread() : 0;
       pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (!pinching) { yaw.current -= (e.clientX - last.x) * DRAG_TURN; return; }
+      if (!pinching) {
+        yaw.current -= (e.clientX - last.x) * DRAG_TURN;
+        elevation.current = clampElevation(elevation.current + (e.clientY - last.y) * DRAG_TILT); // drag down to look from higher
+        return;
+      }
       const after = spread();
       if (before > 0 && after > 0) zoom.current = clampZoom((zoom.current * before) / after);
     };
@@ -104,15 +112,17 @@ export default function Overview() {
       }
       yaw.current = 0;
       zoom.current = 1;
+      elevation.current = ELEVATION;
       return;
     }
     const h = held.current;
     yaw.current += ((h.has("right") ? 1 : 0) - (h.has("left") ? 1 : 0)) * KEY_TURN * dt;
     zoom.current = clampZoom(zoom.current * Math.exp(((h.has("out") ? 1 : 0) - (h.has("in") ? 1 : 0)) * KEY_ZOOM * dt));
+    elevation.current = clampElevation(elevation.current + ((h.has("higher") ? 1 : 0) - (h.has("lower") ? 1 : 0)) * KEY_TILT * dt);
 
     const e = smoothstep(blend);
     const distance = fitDistance(FIT_RADIUS, OVERVIEW_FOV, size.width / size.height) * zoom.current;
-    tmp.at.set(...orbitPosition(yaw.current, ELEVATION, distance));
+    tmp.at.set(...orbitPosition(yaw.current, elevation.current, distance));
     tmp.turn.setFromRotationMatrix(tmp.look.lookAt(tmp.at, ORIGIN, UP));
     cam.position.lerp(tmp.at, e);
     cam.quaternion.slerp(tmp.turn, e);
