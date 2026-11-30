@@ -8,6 +8,8 @@ import { mixPair, night, palette } from "./theme";
 import { nature, trs } from "./Kit";
 import { TREES, seeded } from "./town";
 import { WORLD } from "./worldConfig";
+import { eased } from "./overviewMath";
+import { viewState } from "./viewMode";
 
 const TREE_TYPES = ["tree_default", "tree_oak", "tree_detailed", "tree_pineRoundA"];
 const TREE_URLS = TREE_TYPES.map(nature);
@@ -30,6 +32,7 @@ const functions = /* glsl */ `
   attribute vec4 aTo; // perch and facing it lands on (equal to aFrom while sitting)
   attribute vec4 aFlight; // start time, duration (0 = sitting), arc height, idle phase
   uniform float uTime;
+  uniform float uHeight; // perches come down as the trees shrink in the overhead view
 
   float angLerp(float a, float b, float k) {
     return a + (mod(b - a + 3.14159265, 6.2831853) - 3.14159265) * k;
@@ -82,7 +85,7 @@ const beginNormal = /* glsl */ `
 `;
 
 const beginVertex = /* glsl */ `
-  vec3 transformed = bp + vec3(0.0, blift, 0.0) + pose(position, bpitch, broll, byaw);
+  vec3 transformed = vec3(bp.x, bp.y * uHeight, bp.z) + vec3(0.0, blift, 0.0) + pose(position, bpitch, broll, byaw);
 `;
 
 type Spot = { tree: number; at: Vector3 };
@@ -141,11 +144,14 @@ function toneIds(geo: BufferGeometry, image: CanvasImageSource & { width: number
   return ids;
 }
 
+const uHeight = { value: 1 };
+
 function birdMaterial() {
   const material = new MeshStandardMaterial({ flatShading: true, roughness: 1, metalness: 0, transparent: true });
   const uTime = { value: 0 };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uTime;
+    shader.uniforms.uHeight = uHeight;
     shader.uniforms.uTone = { value: tones };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${functions}\nattribute float aTone;\nflat varying float vTone;`)
@@ -229,6 +235,7 @@ export default function Birds() {
     for (const m of meshes) m.visible = on;
     if (!on) return;
     const t = state.clock.elapsedTime;
+    uHeight.value = eased(1, WORLD.overview.treeScale, viewState.blend);
     TONES.forEach((name, i) => mixPair(palette[name], night.value, tones[i]));
     for (const g of groups) {
       g.uTime.value = t;

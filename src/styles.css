@@ -522,5 +522,7 @@ button.interaction-prompt:hover, .radio-pill.aimed { background: var(--button); 
 
 /* The walking/overhead toggle takes its colours from the shared prompt; without a keycap it pads evenly. */
 html.touch-controls .view-toggle { padding-left: 12px; }
+/* A tap leaves :hover behind on touch screens, which would read as a selected state. */
+html.touch-controls .view-toggle:hover { background: var(--card); color: var(--ink); }
 /* Overhead view: the walking HUD steps aside (hidden, not unmounted, so open panels stay as they were). */
-:root[data-view="overview"] :is(.minimap, .affection, .ranger-helper, .gear-hud) { display: none; }
+:root[data-view="overview"] :is(.minimap, .affection, .ranger-helper, .gear-hud, .vignette) { display: none; }

@@ -2,17 +2,21 @@
 // A <LodInstances> keeps one InstancedMesh per (level, kind, material). On a throttle (the camera moved ~15 cm or turned ~0.6 deg)
 // every instance is sorted into a level by its distance (with hysteresis, so nothing flickers at a border) or dropped when
 // it is behind the fog's far distance or outside the view frustum. All buffers are preallocated; nothing is allocated per frame.
+// From the overhead view there is no fog: everything in the frustum is drawn at the last (simplest) level.
 import { createElement, useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   Box3, DynamicDrawUsage, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Vector3,
   type BufferGeometry, type Camera, type Material,
 } from "three";
+import { eased } from "./overviewMath";
+import { viewState } from "./viewMode";
 
 export type LodPart = { geometry: BufferGeometry; material: Material };
 /** `groups[k]` are the parts drawn for kind `k` (one group = every kind shares it). `until`: metres at which the next level takes over. */
 export type LodLevel = { groups: LodPart[][]; until: number; every?: number }; // every: draw only each n-th instance at this level
 
+const BASIS = [0, 1, 2, 4, 5, 6, 8, 9, 10]; // the rotation and scale elements of a column-major matrix
 const HYSTERESIS = 1.5; // m
 const MOVE = 0.15; // m of camera travel that triggers a re-sort
 const TURN = 0.99995; // cos of the camera turn (~0.6 deg) that triggers a re-sort
@@ -51,7 +55,7 @@ function localSphere(parts: LodPart[]) {
   return { c, r: box.getSize(new Vector3()).length() / 2 };
 }
 
-export function LodInstances({ levels, matrices, colors, kinds, cull, pad = 0.6, always = 0, castShadow = false, halftone = false }: {
+export function LodInstances({ levels, matrices, colors, kinds, cull, pad = 0.6, always = 0, castShadow = false, halftone = false, overviewScale = 1 }: {
   levels: LodLevel[];
   matrices: Float32Array; // n * 16, column-major
   colors?: Float32Array; // n * 3
@@ -61,6 +65,7 @@ export function LodInstances({ levels, matrices, colors, kinds, cull, pad = 0.6,
   always?: number; // instances nearer than this skip the frustum test (their shadows can fall into view)
   castShadow?: boolean;
   halftone?: boolean;
+  overviewScale?: number; // instance size in the overhead view, eased with the flight
 }) {
   const n = matrices.length / 16;
   const state = useMemo(() => {
@@ -95,22 +100,26 @@ export function LodInstances({ levels, matrices, colors, kinds, cull, pad = 0.6,
       });
       return { meshes, mat, col, count: 0 };
     }));
-    return { root, buckets, sph, level: new Uint8Array(n), seen: -1 };
+    return { root, buckets, sph, level: new Uint8Array(n), seen: -1, blend: -1 };
   }, [levels, matrices, colors, kinds, castShadow, halftone, n]);
 
   useEffect(() => () => state.root.children.forEach((m) => (m as InstancedMesh).dispose()), [state]);
 
   useFrame(({ camera, clock }) => {
     syncView(camera, clock.elapsedTime);
-    if (state.seen === view.version) return;
+    const blend = viewState.blend;
+    if (state.seen === view.version && state.blend === blend) return;
     state.seen = view.version;
+    state.blend = blend;
+    const flat = blend >= 0.5;
+    const size = eased(1, overviewScale, blend);
     const { buckets, sph, level } = state;
     const last = levels.length - 1;
     for (const lv of buckets) for (const b of lv) b.count = 0;
     const planes = frustum.planes;
     for (let i = 0; i < n; i++) {
       const dx = sph[i * 4] - view.x, dy = sph[i * 4 + 1] - view.y, dz = sph[i * 4 + 2] - view.z, r = sph[i * 4 + 3];
-      if (dx * view.fx + dy * view.fy + dz * view.fz - r > cull) continue;
+      if (!flat && dx * view.fx + dy * view.fy + dz * view.fz - r > cull) continue;
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (d > always + r) {
         const rr = r + pad;
@@ -126,11 +135,13 @@ export function LodInstances({ levels, matrices, colors, kinds, cull, pad = 0.6,
       while (l < last && d > levels[l].until + HYSTERESIS) l++;
       while (l > 0 && d < levels[l - 1].until - HYSTERESIS) l--;
       level[i] = l;
+      if (flat) l = last;
       const every = levels[l].every;
       if (every && i % every) continue;
       const b = buckets[l][Math.min(kinds ? kinds[i] : 0, buckets[l].length - 1)];
       const dst = b.mat.array as Float32Array, o = b.count * 16, s = i * 16;
       for (let k = 0; k < 16; k++) dst[o + k] = matrices[s + k];
+      if (size !== 1) for (const k of BASIS) dst[o + k] *= size;
       if (b.col) {
         const cd = b.col.array as Float32Array;
         for (let k = 0; k < 3; k++) cd[b.count * 3 + k] = colors![i * 3 + k];

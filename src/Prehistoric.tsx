@@ -341,7 +341,7 @@ export function JurassicTrees() {
     return { levels, matrices, kinds };
   }, [full, simple, swap, cfg]);
   useFloraTint();
-  return <LodInstances levels={levels} matrices={matrices} kinds={kinds} cull={CULL} pad={7} always={14} castShadow halftone />;
+  return <LodInstances levels={levels} matrices={matrices} kinds={kinds} cull={CULL} pad={7} always={14} castShadow halftone overviewScale={WORLD.overview.treeScale} />;
 }
 
 type Rock = { x: number; y: number; z: number; turn: number; scale: number };
