@@ -47,11 +47,11 @@ function flipView() {
   toggleView();
 }
 
-const OVERVIEW_TIP = TOUCH ? "Drag to rotate · pinch to zoom" : "Drag or A/D to rotate · scroll or W/S to zoom";
+const OVERVIEW_TIP = TOUCH ? "Drag to rotate · pinch to zoom · tap Walk to explore" : "Drag or A/D to rotate · scroll or W/S to zoom · V to walk";
 
 const VOLUME_LABELS: Record<Channel, string> = { master: "Master", music: "Music", fire: "Campfire", fountain: WORLD.text.waterLabel, crickets: "Crickets", birds: WORLD.text.birdsLabel };
 
-const TIP = TOUCH ? "Drag anywhere to walk and turn." : "Click to look around, WASD or arrows to walk.";
+const TIP = TOUCH ? "Tap Walk to explore, then drag anywhere to walk and turn." : "Press V to walk, click to look around, WASD or arrows to move.";
 
 // Same clock and night threshold the world uses (see syncUiTheme).
 function Clock() {
