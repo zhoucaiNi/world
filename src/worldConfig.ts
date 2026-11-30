@@ -57,7 +57,7 @@ export type WorldConfig = {
 
 const town: WorldConfig = {
   id: "town",
-  title: "Zhoucai's World",
+  title: "World",
   birds: [
     { url: "/models/birds/jay.glb", length: 0.32, yaw: -Math.PI / 2, // modelled facing +x
       swap: [[[79, 168, 0], 0], [[60, 131, 168], 1], [[181, 111, 49], 2], [[25, 25, 25], 3], [[57, 57, 57], 3], [[200, 200, 200], 4]] },
@@ -98,7 +98,7 @@ const town: WorldConfig = {
 
 const jurassic: WorldConfig = {
   id: "jurassic",
-  title: "Zhoucai's Jurassic World",
+  title: "Jurassic World",
   birds: [], // nothing flies over the park
   sounds: {
     musicDay: "/sounds/jurassic/music-day.m4a", musicNight: "/sounds/jurassic/music-night.m4a", guitar: "/sounds/jurassic/guitar.m4a",
