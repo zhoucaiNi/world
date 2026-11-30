@@ -9,6 +9,7 @@ import { updateSound } from "./Sound";
 import { FOUNTAIN_AT } from "./Fountain";
 import { startsStick, stick } from "./Joystick";
 import { stickTurn } from "./joystickMath";
+import { heightAt } from "./terrain";
 
 const EYE = 1.2; // eye height
 const SPEED = 4;
@@ -73,7 +74,8 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     camera.rotation.order = "YXZ";
     // Ease from where the camera is now to `to`; each press restarts from the current pose, so it can interrupt.
     const go = (bench: Seat, down: boolean, to: Pose) => {
-      const from = { x: pos.current.x, z: pos.current.z, yaw: yaw.current, pitch: pitch.current, eye: camera.position.y };
+      const eye = camera.position.y - heightAt(pos.current.x, pos.current.z);
+      const from = { x: pos.current.x, z: pos.current.z, yaw: yaw.current, pitch: pitch.current, eye };
       sit.current = { bench, down, t: 0, from, to };
       held.current.clear();
       air.current = { y: 0, vy: 0, dip: 0 };
@@ -231,7 +233,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     a.dip *= Math.max(0, 1 - 12 * dt);
 
     const bob = moving && a.y === 0 ? Math.sin(state.clock.elapsedTime * 9) * 0.035 : 0;
-    camera.position.set(p.x, s ? eye : EYE + a.y - a.dip + bob, p.z);
+    camera.position.set(p.x, heightAt(p.x, p.z) + (s ? eye : EYE + a.y - a.dip + bob), p.z);
     camera.rotation.set(pitch.current, yaw.current, 0);
   });
 

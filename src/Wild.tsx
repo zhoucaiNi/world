@@ -7,6 +7,7 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, MeshStandardMaterial, SRGBColorSpace } from "three";
 import { ISLAND_RADIUS, POND, TOWN, pondRadius, seeded } from "./town";
 import { mixPair, night, palette } from "./theme";
+import { groundGeometry } from "./terrain";
 
 const EARTH: readonly [string, string] = ["#a58558", "#2e261a"];
 const SPAN = (ISLAND_RADIUS + 2) * 2;
@@ -130,12 +131,11 @@ export function WildGround() {
     m.userData.noHalftone = true;
     return [tex, m] as const;
   }, []);
-  useEffect(() => () => { map.dispose(); mat.dispose(); }, [map, mat]);
+  const geo = useMemo(() => groundGeometry(SPAN / 2), []);
+  useEffect(() => () => { map.dispose(); mat.dispose(); geo.dispose(); }, [map, mat, geo]);
   useFrame(() => { mixPair(EARTH, night.value, mat.color); });
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow material={mat} userData={{ noHalftone: true }} renderOrder={1}>
-      <planeGeometry args={[SPAN, SPAN]} />
-    </mesh>
+    <mesh geometry={geo} position={[0, 0.02, 0]} receiveShadow material={mat} userData={{ noHalftone: true }} renderOrder={1} />
   );
 }
 

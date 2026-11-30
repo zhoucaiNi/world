@@ -7,6 +7,7 @@ import { setAim } from "./aim";
 import { isPov } from "./viewMode";
 import { dinoActivity, setActivity } from "./activity";
 import { petDog } from "./affection";
+import { heightAt, slopePitch } from "./terrain";
 import { DEBUG, debugActions } from "./debug";
 
 // The Jurassic world's animal: it wanders between spots, now and then goes to the watering hole to drink, and answers being petted.
@@ -27,6 +28,8 @@ const ACCEL = 1; // m/s², so it eases into a walk and settles to a stop
 const TURN_RATE = 1.2; // rad/s: a heavy animal turns slowly
 const ROAM = 18; // wanders within this radius of the town centre
 const RADIUS = 1.1;
+const BODY_HALF = 1.4; // m from its middle to front or back feet, for tilting with the slope
+const BODY_SIDE = 0.6; // m from its middle to its left or right feet
 const WALK_ABOVE = 0.25; // m/s actually covered before the legs start walking
 const IDLE_BELOW = 0.1; // and below which they stop, so it doesn't flicker between clips
 const WAIT: [number, number] = [3, 7]; // s it stands still between walks
@@ -161,7 +164,7 @@ export default function Dino() {
   const inReach = (cone: number) => {
     const g = root.current;
     if (!g || !isPov()) return false;
-    const to = new Vector3(g.position.x, 0.5, g.position.z).sub(camera.position);
+    const to = new Vector3(g.position.x, heightAt(g.position.x, g.position.z) + 0.5, g.position.z).sub(camera.position);
     return Math.hypot(to.x, to.z) <= PET_RANGE && to.angleTo(camera.getWorldDirection(new Vector3())) <= cone;
   };
 
@@ -274,8 +277,6 @@ export default function Dino() {
       if (sincePet >= PET_ANIM) { s.mode = "wait"; s.until = now + PET_REST; }
     }
 
-    g.position.y = sincePet < PET_HOP_TIME ? PET_HOP * Math.sin((Math.PI * sincePet) / PET_HOP_TIME) : 0;
-
     const dv = want - speed.current;
     speed.current += Math.sign(dv) * Math.min(Math.abs(dv), ACCEL * dt);
     const x0 = g.position.x;
@@ -283,6 +284,10 @@ export default function Dino() {
     g.position.x += Math.sin(g.rotation.y) * speed.current * dt;
     g.position.z += Math.cos(g.rotation.y) * speed.current * dt;
     keepClear(g.position, RADIUS);
+    const hop = sincePet < PET_HOP_TIME ? PET_HOP * Math.sin((Math.PI * sincePet) / PET_HOP_TIME) : 0;
+    g.position.y = heightAt(g.position.x, g.position.z) + hop;
+    g.rotation.x = slopePitch(g.position.x, g.position.z, g.rotation.y, BODY_HALF);
+    g.rotation.z = -slopePitch(g.position.x, g.position.z, g.rotation.y + Math.PI / 2, BODY_SIDE); // and across it
     const covered = dt > 0 ? Math.hypot(g.position.x - x0, g.position.z - z0) / dt : 0;
     pace.current += (covered - pace.current) * Math.min(1, 10 * dt);
     live.dog.x = g.position.x; // the minimap draws the animal from here
@@ -342,6 +347,7 @@ export default function Dino() {
       <group
         ref={root}
         scale={SCALE}
+        rotation-order="YXZ"
         position={[TOWN.dog[0], 0, TOWN.dog[1]]}
         onClick={(_e: ThreeEvent<MouseEvent>) => {
           if (pressedWith.current === "touch" && isPov()) pet();
