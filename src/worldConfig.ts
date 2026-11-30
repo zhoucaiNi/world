@@ -99,10 +99,7 @@ const town: WorldConfig = {
 const jurassic: WorldConfig = {
   id: "jurassic",
   title: "Zhoucai's Jurassic World",
-  birds: [
-    // One pterosaur model; empty swap = a single flat tone (palette.birdSage).
-    { url: "/models/jurassic/pterosaur.glb", length: 0.9, yaw: 0, swap: [] },
-  ],
+  birds: [], // nothing flies over the park
   sounds: {
     musicDay: "/sounds/jurassic/music-day.m4a", musicNight: "/sounds/jurassic/music-night.m4a", guitar: "/sounds/jurassic/guitar.m4a",
     fire: "/sounds/jurassic/fire.m4a", fountain: "/sounds/jurassic/fountain.m4a", crickets: "/sounds/jurassic/crickets.m4a",
@@ -119,7 +116,6 @@ const jurassic: WorldConfig = {
     sun: ["#ffe9b0", "#ffb35c"],
     lawn: ["#86b06a", "#233f2e"],
     water: ["#7cc4b0", "#245448"],
-    birdSage: ["#7d9a62", "#26382c"],
   },
   atmosphere: {
     // Dense, humid air: fog closes in early and takes a warm green-gold tint by day. Hemisphere stays high so shadows are never black.

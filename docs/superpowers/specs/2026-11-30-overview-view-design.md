@@ -44,10 +44,10 @@ Status: **approved 2026-11-30**, with the mockup findings below. Mockups: https:
 - Hidden in overview: minimap, affection meter, field notes, bag button, joystick, interaction prompts.
 - Less detail: no fog, mist, light shafts or halftone dots (day shading stays); the town hides grass and flowers; park
   plants draw their simplest versions.
-- Park only, from above only, eased with the flight: conifers shrink to 45% size (birds come down with them), and the
+- Park only, from above only, eased with the flight: conifers shrink to 45% size, and the
   night fill light is brightened. The town's lighting, and every first-person view, stay as they are.
 - Every new control, tag, hint and ring uses the current world's colours, day and night. The ring takes `--title`.
-- Moving things stay: the animal, birds, windmill, fountain or pond, campfire, fireflies.
+- Moving things stay: the animal, town birds, windmill, fountain or pond, campfire, fireflies.
 - Status words: Resting, Wandering, Heading to the water, Drinking, and Enjoying a pet (shiba) or Greeting you
   (stegosaurus). Screen readers hear changes.
 
