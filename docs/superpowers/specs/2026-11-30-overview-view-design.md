@@ -41,7 +41,8 @@ Status: **approved 2026-11-30**, with the mockup findings below. Mockups: https:
   (0.55x to 1.15x of the fitted distance); no panning.
 - Transition: 0.9 s flight; instant when the system asks for reduced motion.
 - Returning puts you back exactly where you were, still seated if you were sitting.
-- While not walking: no movement, sitting, petting, radio, flashlight, bag or world switching.
+- While not walking: no movement, sitting, petting, radio, flashlight, bag or campfire world switching (the menu
+  can switch worlds from either view, added later on 2026-11-30).
 - Hidden in overview: minimap, affection meter, field notes, bag button, joystick, interaction prompts.
 - Less detail: no fog, mist, light shafts or halftone dots (day shading stays); the town hides grass and flowers; park
   plants draw their simplest versions.
