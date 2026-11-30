@@ -6,6 +6,9 @@ Vite + React + TypeScript + three.js (@react-three/fiber, drei). No API keys, no
     npm install
     npm run dev      # http://localhost:5173
     npm run build    # typecheck + production build to dist/
+    npm test         # camera, view and status logic
+
+Press V (or the Overview button) to see either world from above, with a live status over the roaming animal.
 
 Two worlds share one layout: the town (default) and a Jurassic park, `?world=jurassic`. Sit at the campfire and press the
 button (or F) to switch between them. Add `&debug` for developer controls: in the
@@ -24,6 +27,8 @@ Jurassic world a "Go drink · G" button sends the stegosaurus to the pond.
 - `src/Prehistoric.tsx`, `src/Wild.tsx`, `src/lod.ts`, `src/jurassicStyle.ts`: the Jurassic plants (with distance levels of detail),
   the earth and pond, and the flat look applied to its models.
 - `src/App.tsx`: loading veil, HUD, sound mixer.
+- `src/Overview.tsx`, `src/overviewMath.ts`, `src/viewMode.ts`: the overhead camera, its maths, and which view is on.
+- `src/AnimalTag.tsx`, `src/activity.ts`: the ring and status tag over the animal in the overhead view.
 
 ## Next
 - Swap primitive meshes for Blender `.glb` (Draco/Meshopt) and KTX2 textures; then drive the veil from drei `useProgress`.
