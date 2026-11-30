@@ -128,7 +128,7 @@ const jurassic: WorldConfig = {
     fireflies: { count: 260, size: 1.25, wander: 1.5, colors: [[1.0, 0.62, 0.15], [0.3, 1.0, 0.75]], share: [0.3, 0.4, 0.62] },
     sky: { haze: "#ffd89a", mountains: true },
   },
-  flora: { ferns: 950, fernModels: 280, cycads: 75, treeFerns: 65, horsetails: 80, boulders: 32, treeScale: 0.7, broadShare: 0.2 },
+  flora: { ferns: 380, fernModels: 110, cycads: 75, treeFerns: 65, horsetails: 80, boulders: 32, treeScale: 0.7, broadShare: 0.2 },
   overview: { treeScale: 0.45, nightLift: 3.5 }, // full-height conifers hide the island, and its night is near black
   marker: { radius: 2.8, height: 3.3 },
   affectionCookie: "world-dino",
