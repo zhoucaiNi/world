@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Matrix4, Quaternion, Vector3, type PerspectiveCamera } from "three";
 import {
-  ELEVATION, FIT_RADIUS, OVERVIEW_FOV, POV_FOV, clampElevation, clampZoom, fitDistance, orbitPosition, smoothstep, stepBlend,
+  ELEVATION, FIT_RADIUS, OVERVIEW_FOV, POV_FOV, YAW, clampElevation, clampZoom, fitDistance, orbitPosition, smoothstep, stepBlend,
 } from "./overviewMath";
 import { setViewBlend, setViewMode, viewState } from "./viewMode";
 
@@ -26,7 +26,7 @@ const UP = new Vector3(0, 1, 0);
  *  tilted view of the whole island. Drag or A/D rotates, drag or R/F tilts, wheel, pinch or W/S zooms, Esc goes back to walking. */
 export default function Overview() {
   const canvas = useThree((s) => s.gl.domElement);
-  const yaw = useRef(0);
+  const yaw = useRef(YAW);
   const zoom = useRef(1);
   const elevation = useRef(ELEVATION);
   const held = useRef(new Set<string>());
@@ -110,7 +110,7 @@ export default function Overview() {
         cam.near = POV_NEAR;
         cam.updateProjectionMatrix();
       }
-      yaw.current = 0;
+      yaw.current = YAW;
       zoom.current = 1;
       elevation.current = ELEVATION;
       return;

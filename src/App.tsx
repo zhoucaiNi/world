@@ -20,7 +20,7 @@ import { PICKUP } from "./Flashlight";
 import { currentHour, nightAt } from "./theme";
 import { WORLD } from "./worldConfig";
 import { DEBUG, debugActions } from "./debug";
-import { arrivalSeat, PORTAL_LABEL, switchWorld, useAtFire } from "./portal";
+import { arrivalSeat, PORTAL_LABEL, switchWorld, useAtFire, visitOtherWorld } from "./portal";
 import { isPov, toggleView, useIsPov, useViewMode } from "./viewMode";
 import AnimalTag from "./AnimalTag";
 import { useActivity } from "./activity";
@@ -290,6 +290,7 @@ export default function App() {
         <div className="pause-content">
           <div className="pause-header"><p className="pause-title">Paused</p><button type="button" className="pause-close" aria-label="Close menu and return to world" onClick={() => { setMenuOpen(false); setInventoryOpen(false); setPauseSection(null); }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button></div>
           <nav className="pause-nav" aria-label="Pause menu">
+            <button type="button" onClick={visitOtherWorld}>{PORTAL_LABEL}</button>
             <button type="button" className={pauseSection === "sound" ? "selected" : ""} onClick={() => setPauseSection(pauseSection === "sound" ? null : "sound")}>Sound</button>
             <button type="button" onClick={() => setAboutOpen(true)}>About</button>
             <button type="button" className={pauseSection === "credits" ? "selected" : ""} onClick={() => setPauseSection(pauseSection === "credits" ? null : "credits")}>Credits</button>

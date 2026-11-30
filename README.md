@@ -12,7 +12,7 @@ Each visit opens above the world, with a live status over the roaming animal. Pr
 and again to come back up.
 
 Two worlds share one layout: the town (default) and a Jurassic park, `?world=jurassic`. Sit at the campfire and press the
-button (or F) to switch between them. Add `&debug` for developer controls: in the
+button (or F) to switch between them, or switch from the menu anywhere. Add `&debug` for developer controls: in the
 Jurassic world a "Go drink · G" button sends the stegosaurus to the pond.
 
 ## Edit
