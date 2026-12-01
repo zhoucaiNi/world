@@ -21,7 +21,7 @@ function bandGeometry({ positions, shades }: Band) {
 }
 
 /** A soft cloud: overlapping puffs, all inside the ellipse that fills the picture. */
-function puff(shape: number) {
+export function puff(shape: number) {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
   canvas.height = 256 * CLOUD_ASPECT;
