@@ -1,7 +1,7 @@
 // Soundscape from CC0 recordings (credits in CREDITS.md). Soft piano leads across town, one
 // piece by day and a gentler one by night (crossfading with the clock, Animal Crossing style),
 // handing over to a guitar loop at the campfire; the fire crackle gets louder and brighter
-// up close, the fountain splashes only within about 10 m of it; birds are an occasional quiet snippet by day, crickets a quiet bed at night.
+// up close, water splashes only within about 10 m of it; birds are an occasional quiet snippet by day, crickets a quiet bed at night.
 // Browsers only allow audio after a user gesture, so it starts on the first click or keypress.
 // When the radio is switched on (a cookie shared with radio.zhoucai.me), the world plays that station instead of its
 // own music and turns everything else down; the radio site steps aside while it does (see radioStream.ts).

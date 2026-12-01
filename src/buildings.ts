@@ -70,7 +70,7 @@ export function houseParts(h: House): Part[] {
       { kind: "piece", name: "roof", material: "roof", position: [x(i), h.floors, z(1)], rotation: -Math.PI / 2 },
     ]),
     { kind: "piece", name: "chimney", material: "roof", position: [x(h.width - 1), h.floors, z(1)], rotation: 0 },
-    ...wall(BANNER[h.roof], [x(mid), z(0)], "front", h.floors - 1, "prop"),
+    ...(h.floors > 1 ? wall(BANNER[h.roof], [x(mid), z(0)], "front", h.floors - 1, "prop") : []), // downstairs it would cover the door
   ];
 }
 

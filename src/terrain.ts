@@ -1,12 +1,13 @@
 // The ground of the current world: which parts stay level, and the helpers that put things on it.
 import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from "three";
 import { FACING, MODULE, PROPS, RADIO, TOWN, pondRadius, type PropKind } from "./town";
+import { CROSSROADS, lakeRadius } from "./townLayout";
 import { terrainHeight, type Zone } from "./terrainMath";
 import type { Point } from "./undersideMath";
 
 /** Built things, which need level ground. Rocks, logs, stumps and bones settle into the slopes instead. */
 const LEVEL_PROPS: PropKind[] = [
-  "stall-red", "stall-green", "bench", "stool", "cart", "cart-high", "fence", "fence-gate", "hedge", "fountain",
+  "stall-red", "stall-green", "bench", "stool", "cart", "cart-high", "fence", "fence-gate", "hedge",
   "pumpkin", "melon", "carrot", "pot-large", "pot-small", "wheel", "tent", "j-nest",
 ];
 
@@ -17,12 +18,14 @@ export function reach(kind: PropKind) {
   return "r" in c ? c.r : Math.hypot(c.w, c.d) / 2;
 }
 
-/** The widest the pond's water reaches from its centre. */
-const pondReach = () => Math.max(...Array.from({ length: 90 }, (_, i) => pondRadius((i / 90) * Math.PI * 2))) * 1.12;
+/** The widest a stretch of water reaches from its centre. */
+const widest = (radius: (a: number) => number) => Math.max(...Array.from({ length: 90 }, (_, i) => radius((i / 90) * Math.PI * 2)));
 
 const FLATS: Zone[] = [
-  // The park's plaza and lane are only worn earth, so they roll with the hills.
-  ...(TOWN.pond ? [{ at: TOWN.pond.at, r: pondReach() + 0.8 }] : TOWN.paths),
+  // Roads and worn earth roll with the hills, but the town's crossroads is level so the houses show from the entrance.
+  // Water needs level ground, and the town lake its sandy shore too.
+  ...(TOWN.pond ? [{ at: TOWN.pond.at, r: widest(pondRadius) * 1.12 + 0.8 }] : []),
+  ...(TOWN.lake ? [{ at: TOWN.lake.at, r: widest(lakeRadius) + 2.2 }, CROSSROADS] : []),
   ...TOWN.houses.map((h): Zone => {
     const [dx] = FACING[h.facing].dir;
     const w = (dx ? h.depth : h.width) * MODULE / 2 + 0.3;

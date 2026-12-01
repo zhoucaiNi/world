@@ -71,11 +71,12 @@ function scatter() {
       x = cx + Math.cos(a) * r;
       z = cz + Math.sin(a) * r;
     } else if (pick < F.share[2]) {
-      // Around the fountain basin (its collider covers the middle).
+      // Over the water: round the pond in the park (the island's middle), over the lake and its shore in the town.
       const a = rnd() * Math.PI * 2;
-      const r = 3 + rnd() * 4;
-      x = Math.cos(a) * r;
-      z = Math.sin(a) * r;
+      const [wx, wz] = TOWN.lake?.at ?? [0, 0];
+      const r = 3 + rnd() * (TOWN.lake ? TOWN.lake.r : 4);
+      x = wx + Math.cos(a) * r;
+      z = wz + Math.sin(a) * r;
     } else {
       const a = rnd() * Math.PI * 2;
       const r = Math.sqrt(rnd()) * (ISLAND_RADIUS - 2);

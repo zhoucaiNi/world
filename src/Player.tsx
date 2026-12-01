@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
-import { SEATS, TOWN, keepClear, live, type Seat } from "./town";
+import { SEATS, TOWN, keepClear, live, type Seat, type Vec2, waterDistance } from "./town";
+import { deckLift, walkDock } from "./townLayout";
 import { arrivalSeat, setAtFire, transitionView } from "./portal";
 import { night } from "./theme";
 import { isPov } from "./viewMode";
 import { updateSound } from "./Sound";
-import { FOUNTAIN_AT } from "./Fountain";
 import { startsStick, stick } from "./Joystick";
 import { stickTurn } from "./joystickMath";
 import { heightAt } from "./terrain";
@@ -37,11 +37,14 @@ type Pose = { x: number; z: number; yaw: number; pitch: number; eye: number };
 /** Sit or stand at the nearest seat: the HUD prompt calls this (E and Esc do the same). */
 export const seat = { toggle: () => {} };
 
+/** What the visitor stands on: the ground, or the dock's planks. */
+const floorAt = (x: number, z: number) => heightAt(x, z) + (TOWN.lake ? deckLift(x, z) : 0);
+
 /** First-person visitor: click to lock the mouse and look around, WASD or arrows to walk.
  *  Touch screens drag to look, since they can't lock a pointer. */
 export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) {
   const pos = useRef(new Vector3(arrivalSeat?.at[0] ?? TOWN.spawn[0], 0, arrivalSeat?.at[1] ?? TOWN.spawn[1]));
-  const yaw = useRef(arrivalSeat?.yaw ?? 0); // 0 looks toward -z, north up the lane to the fountain
+  const yaw = useRef(arrivalSeat?.yaw ?? 0); // 0 looks toward -z, north up the road into the village
   const pitch = useRef(arrivalSeat ? SEAT_PITCH : -0.08);
   const held = useRef(new Set<string>());
   const air = useRef({ y: 0, vy: 0, dip: 0 }); // height above ground, vertical speed, landing dip
@@ -74,7 +77,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     camera.rotation.order = "YXZ";
     // Ease from where the camera is now to `to`; each press restarts from the current pose, so it can interrupt.
     const go = (bench: Seat, down: boolean, to: Pose) => {
-      const eye = camera.position.y - heightAt(pos.current.x, pos.current.z);
+      const eye = camera.position.y - floorAt(pos.current.x, pos.current.z);
       const from = { x: pos.current.x, z: pos.current.z, yaw: yaw.current, pitch: pitch.current, eye };
       sit.current = { bench, down, t: 0, from, to };
       held.current.clear();
@@ -199,8 +202,9 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
       if (!s.down && s.t >= 1) sit.current = null;
       else if (s.down && s.t >= 1 && (stick.x || stick.y)) seat.toggle(); // the stick stands up too
     } else {
+      const was: Vec2 = [p.x, p.z];
       if (moving) p.addScaledVector(dir.normalize(), speed * dt);
-      keepClear(p, RADIUS);
+      if (!(TOWN.lake && walkDock(was, p))) keepClear(p, RADIUS); // on the dock only its edges stop you
     }
 
     let nb: Seat | null = null;
@@ -217,7 +221,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
 
     updateSound(
       Math.hypot(p.x - TOWN.campfire[0], p.z - TOWN.campfire[1]),
-      Math.hypot(p.x - FOUNTAIN_AT[0], p.z - FOUNTAIN_AT[1]),
+      waterDistance(p.x, p.z),
       night.value,
     );
     live.player.x = p.x;
@@ -233,7 +237,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     a.dip *= Math.max(0, 1 - 12 * dt);
 
     const bob = moving && a.y === 0 ? Math.sin(state.clock.elapsedTime * 9) * 0.035 : 0;
-    camera.position.set(p.x, heightAt(p.x, p.z) + (s ? eye : EYE + a.y - a.dip + bob), p.z);
+    camera.position.set(p.x, floorAt(p.x, p.z) + (s ? eye : EYE + a.y - a.dip + bob), p.z);
     camera.rotation.set(pitch.current, yaw.current, 0);
   });
 

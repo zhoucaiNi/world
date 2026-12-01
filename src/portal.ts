@@ -12,7 +12,7 @@ let switching = false;
 const listeners = new Set<() => void>();
 export const transitionView = { capture: (): string | null => null };
 
-// Use the shared fire-seat order: the town also has plaza benches, so SEATS indices differ.
+// Use the shared fire-seat order: the town also has lakeside benches, so SEATS indices differ.
 const arrival = new URLSearchParams(location.search).get("campfireSeat");
 export const arrivalSeat = arrival !== null && /^[0-3]$/.test(arrival) ? FIRE_SEATS[Number(arrival)] : null;
 // A visit opens in the overview, but coming through the campfire stays seated on foot.
