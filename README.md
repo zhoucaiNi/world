@@ -8,7 +8,7 @@ Vite + React + TypeScript + three.js (@react-three/fiber, drei). No API keys, no
     npm run build    # typecheck + production build to dist/
     npm test         # camera, view and status logic
 
-Each visit opens above the world, with a live status over the roaming animal. Press V (or the Walk button) to go on foot,
+Each visit opens above the world, a floating island with a live status over the roaming animal. Press V (or the Walk button) to go on foot,
 and again to come back up.
 
 Two worlds share one layout: the town (default) and a Jurassic park, `?world=jurassic`. Sit at the campfire and press the
@@ -30,6 +30,8 @@ Jurassic world a "Go drink · G" button sends the stegosaurus to the pond.
   the earth and pond, and the flat look applied to its models.
 - `src/App.tsx`: loading veil, HUD, sound mixer.
 - `src/Overview.tsx`, `src/overviewMath.ts`, `src/viewMode.ts`: the overhead camera, its maths, and which view is on.
+- `src/Backdrop.tsx`, `src/undersideMath.ts`, `src/cloudMath.ts`: the rock under the island and the clouds round it, seen
+  only from above. The sky behind them is in `src/Sky.tsx`; their colours are `rock`, `soil` and `cloud` in the palette.
 - `src/AnimalTag.tsx`, `src/activity.ts`: the ring and status tag over the animal in the overhead view.
 
 ## Next

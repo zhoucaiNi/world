@@ -67,6 +67,9 @@ const basePalette = {
   birdBiscuit: ["#d2ad88", "#5a4a50"],
   birdTaupe: ["#9a8068", "#3a3042"],
   dogLight: ["#fff4e4", "#b4c0d8"],
+  rock: ["#9a7662", "#4a4468"], // under the island, seen only from above
+  soil: ["#8a6446", "#4a3a4c"],
+  cloud: ["#fffcf6", "#6a7cb4"],
 } as const;
 export const palette: typeof basePalette = { ...basePalette, ...WORLD.palette };
 

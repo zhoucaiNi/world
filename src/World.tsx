@@ -8,6 +8,7 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import Player, { type SeatPrompt } from "./Player";
 import Overview from "./Overview";
+import Backdrop from "./Backdrop";
 import { nightLift, smoothstep } from "./overviewMath";
 import { viewState } from "./viewMode";
 import { halftoneFlat } from "./Halftone";
@@ -418,6 +419,7 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
       <Animal />
       <Player onSeat={onSeat} />
       <Overview /> {/* after Player: it blends the camera Player wrote */}
+      <Backdrop ground={ground} /> {/* after Overview: it follows this frame's blend */}
     </>
   );
 }

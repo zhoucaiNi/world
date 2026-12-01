@@ -7,6 +7,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { mixPair, night, palette } from "./theme";
 import { WORLD } from "./worldConfig";
 import { seeded } from "./town";
+import { viewState } from "./viewMode";
+import { smoothstep } from "./overviewMath";
 
 const A = WORLD.atmosphere;
 const tint = A.fog.tint ? new Color(A.fog.tint) : null;
@@ -23,6 +25,8 @@ const SUN_DIR = new Vector3(...A.sunPos[0]).normalize();
 // A gradient sky dome: the horizon matches the fog colour so the far ground melts into it,
 // and it deepens to sky blue overhead by day (navy at night). The jurassic variant adds a warm
 // glow round the sun, a few soft cloud bands and hazy mountain/volcano silhouettes (all in this one shader).
+// From overhead the camera only looks down, so the dome turns into a backdrop fixed to the screen: sky colour at the
+// top fading to the horizon colour at the bottom, with stars at night.
 export default function Sky() {
   const mat = useMemo(
     () =>
@@ -32,6 +36,7 @@ export default function Sky() {
         uniforms: {
           uHorizon: { value: new Color() }, uTop: { value: new Color() }, uHaze: { value: new Color() },
           uMtn: { value: new Color() }, uSunDir: { value: SUN_DIR }, uHazeAmt: { value: 0 }, uMtnAmt: { value: 0 },
+          uLow: { value: new Color() }, uOverview: { value: 0 }, uNight: night, uHeight: { value: 1 }, uStar: { value: 2 },
         },
         vertexShader: /* glsl */ `
           varying vec3 vDir;
@@ -47,6 +52,11 @@ export default function Sky() {
           uniform vec3 uSunDir;
           uniform float uHazeAmt;
           uniform float uMtnAmt;
+          uniform vec3 uLow;
+          uniform float uOverview;
+          uniform float uNight;
+          uniform float uHeight;
+          uniform float uStar;
           varying vec3 vDir;
           float peak(float az, float at, float width, float h) {
             float d = abs(atan(sin(az - at), cos(az - at)));
@@ -79,16 +89,28 @@ export default function Sky() {
             }
             gl_FragColor = vec4(col, 1.0);
             #include <tonemapping_fragment>
+            if (uOverview > 0.0) {
+              // After tone mapping, so the palette colours show as chosen.
+              float up = gl_FragCoord.y / uHeight;
+              vec3 back = mix(uLow, uTop, smoothstep(0.05, 0.95, up));
+              float roll = fract(sin(dot(floor(gl_FragCoord.xy / uStar), vec2(12.9898, 78.233))) * 43758.5453);
+              back = mix(back, vec3(0.75, 0.8, 1.0), step(0.9992, roll) * uNight * 0.7 * smoothstep(0.25, 0.75, up));
+              gl_FragColor.rgb = mix(gl_FragColor.rgb, back, uOverview);
+            }
             #include <colorspace_fragment>
           }`,
       }),
     [],
   );
 
-  useFrame(() => {
+  useFrame(({ gl }) => {
     const u = mat.uniforms;
     fogColourAt(night.value, u.uHorizon.value);
     mixPair(palette.skyTop, night.value, u.uTop.value);
+    mixPair(palette.sky, night.value, u.uLow.value);
+    u.uOverview.value = smoothstep(viewState.blend);
+    u.uHeight.value = gl.domElement.height;
+    u.uStar.value = 2 * gl.getPixelRatio();
     if (A.sky.haze) {
       u.uHaze.value.set(A.sky.haze);
       u.uHazeAmt.value = 1 - night.value;
