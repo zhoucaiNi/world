@@ -1,9 +1,9 @@
-import { lazy, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { lazy, useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import {
   Color, Fog, Matrix4, MeshStandardMaterial, PlaneGeometry, Quaternion,
-  type DirectionalLight, type Group, type HemisphereLight, type InstancedMesh, type Material, type PointLight,
+  type DirectionalLight, type Group, type HemisphereLight, type Material, type PointLight,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import Player, { type SeatPrompt } from "./Player";
@@ -17,7 +17,6 @@ import { WORLD } from "./worldConfig";
 // One animal per world, loaded on demand: the shiba in the town, the stegosaurus in the park. They share no code.
 const Animal = lazy(() => (WORLD.id === "jurassic" ? import("./Dino") : import("./Shiba")));
 import Campfire from "./Campfire";
-import { FountainJet, waterMaterial } from "./Fountain";
 import Fireflies from "./Fireflies";
 import Flashlight from "./Flashlight";
 import Radio from "./Radio";
@@ -26,13 +25,15 @@ import { Grass, grassMaterial } from "./Grass";
 import { Bushes, Flowers, bushMaterial, flowerMaterial } from "./Flora";
 import { JurassicLawn, JurassicTrees, PondRim } from "./Prehistoric";
 import { Pond, WildGround } from "./Wild";
+import TownGround from "./TownGround";
+import Lake from "./Lake";
 import {
   Batch, PROP_SWATCHES, Piece, ROOF_SWATCH, jurassicSwap, kitSwatchMask, nature, recolorKit, town, trs,
   type Placement, type Swap, type Swatch,
 } from "./Kit";
 import { SAILS_AT, WINDMILL_PARTS, houseParts, type Part } from "./buildings";
 import {
-  FACING, ISLAND_RADIUS, MODULE, PROPS, TOWN, TREES, blocked, inPond, onLane, onPath, seeded,
+  FACING, ISLAND_RADIUS, MODULE, PROPS, TOWN, TREES, blocked, inLake, inPond, onLane, onPath, seeded,
   type House, type RoofTone, type Vec2,
 } from "./town";
 import { currentHour, mixPair, night, nightAt, palette, syncUiTheme } from "./theme";
@@ -84,8 +85,6 @@ function useMaterials() {
       tan: flat(),
       cream: flat(),
       ground: new MeshStandardMaterial(), // smooth, or the mesh's rings show as stripes on the hills
-      path: new MeshStandardMaterial({ flatShading: true }),
-      water: waterMaterial(),
     };
   }, [kit]);
 }
@@ -173,36 +172,6 @@ function Props({ swaps }: { swaps: Record<"town" | "nature", Swap> }) {
   return <Batch items={items} />;
 }
 
-const TILE = MODULE * 0.97; // a hairline of lawn between slabs reads as paving
-
-function Paving({ material }: { material: Material }) {
-  const cells = useMemo(
-    () =>
-      TOWN.paths.flatMap(({ from, to }) => {
-        const out: Vec2[] = [];
-        for (let x = from[0] + MODULE / 2; x < to[0]; x += MODULE) {
-          for (let z = from[1] + MODULE / 2; z < to[1]; z += MODULE) out.push([x, z]);
-        }
-        return out;
-      }),
-    [],
-  );
-  const ref = useRef<InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const im = ref.current;
-    if (!im) return;
-    const mat = new Matrix4();
-    cells.forEach(([x, z], k) => im.setMatrixAt(k, mat.makeTranslation(x, 0.03, z)));
-    im.instanceMatrix.needsUpdate = true;
-    im.computeBoundingSphere();
-  }, [cells]);
-  return (
-    <instancedMesh ref={ref} args={[undefined, material, cells.length]} receiveShadow userData={{ noHalftone: true }}>
-      <boxGeometry args={[TILE, 0.06, TILE]} />
-    </instancedMesh>
-  );
-}
-
 function Trees({ swap }: { swap: Swap }) {
   if (WORLD.flora) return <JurassicTrees />;
   const items = useMemo(
@@ -228,7 +197,7 @@ function spots(seed: number, count: number, minScale: number, maxScale: number, 
       if (inPond(x, z, 0.9) || onLane(x, z, 0.5) || blocked(x, z, blockPad)) continue;
       if (onPath(x, z, pathPad) && !(soft && rnd() < 0.2)) continue;
       out.push([x, z, turn, scale]);
-    } else if (!onPath(x, z, pathPad) && !blocked(x, z, blockPad)) out.push([x, z, turn, scale]);
+    } else if (!onPath(x, z, pathPad) && !blocked(x, z, blockPad) && !inLake(x, z, 2)) out.push([x, z, turn, scale]);
   }
   return out;
 }
@@ -304,7 +273,7 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
     return (orig) => byName[orig.name] ?? orig;
   }, [m]);
   const swaps = useMemo(() => ({
-    town: (orig: Material) => (orig.name === "Water" ? m.water : m.prop),
+    town: (): Material => m.prop,
     nature: natureSwap,
   }), [m, natureSwap]);
   const ground = useMemo(() => groundGeometry(ISLAND_RADIUS + 2), []);
@@ -356,8 +325,6 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
     mixPair(palette.red, t, m.red.color);
     mixPair(palette.tan, t, m.tan.color);
     mixPair(palette.cream, t, m.cream.color);
-    mixPair(palette.path, t, m.path.color);
-    mixPair(palette.water, t, m.water.color);
     m.lantern.color.copy(fixed.nightMul);
     mixPair(palette.ground, t, m.ground.color);
     mixPair(["#fffaf4", "#ffcf7a"], t, m.window.color);
@@ -403,7 +370,8 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
         <Building key={i} h={h} wallMaterial={m.houses[i]} m={m} />
       ))}
       {TOWN.windmill && <Windmill m={m} />}
-      {TOWN.pond ? <WildGround /> : <Paving material={m.path} />}
+      {TOWN.pond ? <WildGround /> : <TownGround stone={m.stone} />}
+      {TOWN.lake && <Lake wood={m.wood} trim={m.tan} />}
       {TOWN.pond && <Pond />}
       {TOWN.pond && <PondRim />}
       <Props swaps={swaps} />
@@ -414,7 +382,6 @@ export default function World({ onSeat, flashlightOwned, flashlightOn, onFlashli
       {WORLD.id === "jurassic" && <Flashlight owned={flashlightOwned} on={flashlightOn} onNearby={onFlashlightNearby} />}
       {WORLD.birds.length > 0 && <Birds />}
       <Campfire swap={natureSwap} />
-      {!TOWN.pond && <FountainJet />}
       <LampPosts m={m} lights={lamps} />
       <Animal />
       <Player onSeat={onSeat} />

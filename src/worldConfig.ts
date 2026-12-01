@@ -25,7 +25,7 @@ export type WorldConfig = {
       size: number; // point size multiplier
       wander: number; // drift range multiplier
       colors: readonly [readonly [number, number, number], readonly [number, number, number]]; // linear rgb of the two kinds
-      share: readonly [number, number, number]; // cumulative pick thresholds: near trees, near the campfire, near the fountain water; the rest scatter
+      share: readonly [number, number, number]; // cumulative pick thresholds: near trees, near the campfire, over the water; the rest scatter
     };
     sky: { haze: string | null; mountains: boolean }; // haze: warm glow colour round the sun by day
   };
@@ -51,7 +51,7 @@ export type WorldConfig = {
     affectionTitle: string;
     affectionAria: string; // prefix of the aria-label
     birdsLabel: string; // volume slider label
-    waterLabel: string; // volume slider label for the fountain / watering hole
+    waterLabel: string; // volume slider label for the waterfall / watering hole
     mapLabel: string; // aria-label of the minimap
   };
 };
@@ -77,7 +77,7 @@ const town: WorldConfig = {
     sunPos: [[10, 16, 6], [-8, 16, 6]],
     mist: 0,
     shafts: 0,
-    fireflies: { count: 140, size: 1, wander: 1, colors: [[0.91, 1.0, 0.6], [1.0, 0.89, 0.54]], share: [0.4, 0.65, 0.65] },
+    fireflies: { count: 140, size: 1, wander: 1, colors: [[0.91, 1.0, 0.6], [1.0, 0.89, 0.54]], share: [0.4, 0.6, 0.75] },
     sky: { haze: null, mountains: false },
   },
   flora: null,
@@ -92,7 +92,7 @@ const town: WorldConfig = {
     affectionTitle: "The shiba's affection for you. Pet it once a day; it loses 1 for each day you skip.",
     affectionAria: "Shiba affection",
     birdsLabel: "Birds",
-    waterLabel: "Fountain",
+    waterLabel: "Waterfall",
     mapLabel: "Town map",
   },
 };

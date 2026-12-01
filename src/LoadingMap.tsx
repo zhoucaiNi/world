@@ -9,7 +9,7 @@ const UNLOCK = [0, 0.22, 0.45, 0.68, 0.88];
 // Chunks all land by here, so the lawn fills before the later layers arrive.
 const CHUNKS_DONE_AT = 0.8;
 
-/** Chunks that touch the map circle, nearest the fountain first, each ring swept clockwise from the top. */
+/** Chunks that touch the map circle, nearest the middle first, each ring swept clockwise from the top. */
 const SPIRAL = (() => {
   const mid = (GRID - 1) / 2;
   const cells: { col: number; row: number; ring: number; angle: number }[] = [];

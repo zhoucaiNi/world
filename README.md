@@ -1,6 +1,6 @@
 # world
 
-A small walkable 3D town.
+A small walkable 3D village with dirt roads, a lake and a waterfall off the edge of its floating island.
 Vite + React + TypeScript + three.js (@react-three/fiber, drei). No API keys, no backend.
 
     npm install
@@ -11,17 +11,20 @@ Vite + React + TypeScript + three.js (@react-three/fiber, drei). No API keys, no
 Each visit opens above the world, a floating island with a live status over the roaming animal. Press V (or the Walk button) to go on foot,
 and again to come back up.
 
-Two worlds share one layout: the town (default) and a Jurassic park, `?world=jurassic`. Sit at the campfire and press the
+There are two worlds on the same island shape: the town (default) and a Jurassic park, `?world=jurassic`. Sit at the campfire and press the
 button (or F) to switch between them, or switch from the menu anywhere. Add `&debug` for developer controls: in the
 Jurassic world a "Go drink · G" button sends the stegosaurus to the pond.
 
 ## Edit
-- `src/town.ts`: the town layout (houses and their wall colours, props, lanterns, paths, campfire, windmill, trees) and the
+- `src/townLayout.ts`: where the town's houses, roads, lake, dock, benches, lanterns and hand-placed props go.
+- `src/town.ts`: puts each world's layout together (props, campfire, trees; the park's own paths and pond) and the
   collisions derived from it. The scene, the dog and the minimap all read it.
 - `src/buildings.ts`: how houses and the windmill are assembled from kit pieces.
 - `src/World.tsx`: ground, materials, lighting; renders what `town.ts` describes.
 - `src/terrain.ts`, `src/terrainMath.ts`: the hills, the level ground under built things, and what puts things on the ground.
 - `src/Minimap.tsx`: the round map in the corner.
+- `src/TownGround.tsx`, `src/Lake.tsx`, `src/Water.tsx`: the town's roads, shore and stones; its lake, dock, boat and
+  waterfall; the water surface it shares with the park's pond.
 - `CREDITS.md`: asset credits (not shown in the app).
 - `src/Player.tsx`: shiba, click-to-walk + WASD/arrows, collisions, follow camera.
 - `src/worldConfig.ts`: what differs between the two worlds (fog and light, palette, sounds, birds, plants, text).

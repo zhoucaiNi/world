@@ -1,5 +1,8 @@
 import { WORLD } from "./worldConfig";
 import { JURASSIC_TREES, JURASSIC_WOODLAND } from "./jurassicLayout";
+import {
+  BENCHES, DOCK, HOUSES as TOWN_HOUSES, LAKE, LANTERNS, PROPS_PLACED, ROADS, WINDMILL, doorShift, lakeDistance, roadDistance, splashDistance,
+} from "./townLayout";
 
 // World units; x east, z south (so -z is north, up on the minimap).
 
@@ -32,7 +35,7 @@ export type House = {
 
 export type PropKind =
   | "stall-red" | "stall-green" | "bench" | "stool" | "cart" | "cart-high" | "fence" | "fence-gate"
-  | "hedge" | "rock-large" | "rock-wide" | "rock-small" | "log" | "log-stack" | "fountain"
+  | "hedge" | "rock-large" | "rock-wide" | "rock-small" | "log" | "log-stack"
   | "pumpkin" | "melon" | "carrot" | "pot-large" | "pot-small" | "lily-small" | "lily-large"
   | "mushroom-tan" | "mushroom-red" | "stump-old" | "stump-round" | "tent" | "wheel"
   // Jurassic-only dressing (see `dress` below); the default town never uses these.
@@ -66,7 +69,6 @@ export const PROPS: Record<PropKind, {
   "rock-small": { url: "/models/town/rock-small.glb", scale: 1.8, offset: [0, -0.11], collider: { r: 1 }, kit: "town", map: "--map-rock" },
   log: { url: "/models/nature/log_large.glb", scale: 1.5, collider: { w: 1.5, d: 0.8 }, kit: "nature", map: "--map-wood" },
   "log-stack": { url: "/models/nature/log_stack.glb", scale: 3, collider: { w: 1.2, d: 2.1 }, kit: "nature", map: "--map-wood" },
-  fountain: { url: "/models/town/fountain-round-detail.glb", scale: MODULE, collider: { r: 2.6 }, kit: "town", map: "--map-water" },
   pumpkin: { url: "/models/nature/crop_pumpkin.glb", scale: 1.5, collider: null, kit: "nature", map: "--map-red" },
   melon: { url: "/models/nature/crop_melon.glb", scale: 1.5, collider: null, kit: "nature", map: "--map-sage" },
   carrot: { url: "/models/nature/crop_carrot.glb", scale: 1.4, collider: null, kit: "nature", map: "--map-red" },
@@ -113,21 +115,9 @@ const around = ([x, z]: Vec2, r: number, a: number): Vec2 => [x + Math.cos(a) * 
 
 const PLAZA = 3.5 * MODULE; // half-width of the 7 x 7 cell plaza
 
-// Paves from 0.25 under the wall (so no lawn shows at the threshold) out to the plaza's edge.
-function doorstep(h: House): Rect {
-  const { yaw, dir } = FACING[h.facing];
-  const front = (h.depth * MODULE) / 2;
-  const reach = -(h.at[0] * dir[0] + h.at[1] * dir[1]) - PLAZA; // house centre to the plaza edge
-  const a = toWorld(h.at, yaw, [-MODULE / 2, front - 0.25]);
-  const b = toWorld(h.at, yaw, [MODULE / 2, reach]);
-  return { from: [Math.min(a[0], b[0]), Math.min(a[1], b[1])], to: [Math.max(a[0], b[0]), Math.max(a[1], b[1])] };
-}
-
-
 const JURASSIC = WORLD.id === "jurassic";
-const WALL_COLORS = ["#b8cbe6", "#f3dc9c", "#f2c4a8", "#eab3c0"];
 
-/** The Jurassic watering hole, in the fountain's place. The outline is warped (never a circle); `deep` is the
+/** The Jurassic watering hole, in the island's middle. The outline is warped (never a circle); `deep` is the
  *  radius of the centre that blocks walking, so the edge can be waded and the bank is open. */
 export const POND = { at: [0, 0] as Vec2, r: 3.4, deep: 1.9 };
 export function pondRadius(a: number) {
@@ -143,30 +133,20 @@ export function inPond(x: number, z: number, pad = 0) {
 export const POND_ROCKS = [[0.3, 0.6, 0.6, 1.2], [2.75, 0.5, 0.55, 3.1], [3.5, 0.5, 0.7, 0.4], [4.3, 0.7, 0.55, 2.2], [4.95, 0.4, 0.72, 5.0], [5.85, 0.6, 0.5, 4.1]]
   .map(([a, d, scale, turn]) => ({ at: around(POND.at, pondRadius(a) + d, a), r: scale * 0.95, scale, turn }));
 
-const TOWN_HOUSES: House[] = [
-  { color: WALL_COLORS[0], at: [-6.25, -16], facing: "s", width: 3, depth: 2, floors: 2, roof: "terracotta", sign: "right" },
-  { color: WALL_COLORS[1], at: [6.25, -16], facing: "s", width: 3, depth: 2, floors: 2, roof: "sage", sign: "left" },
-  { color: WALL_COLORS[2], at: [-16, 0], facing: "e", width: 3, depth: 2, floors: 2, roof: "sage", sign: "right" },
-  { color: WALL_COLORS[3], at: [16, 0], facing: "w", width: 3, depth: 2, floors: 2, roof: "terracotta", sign: "right" },
-];
 // The park has no buildings: it is wild ground, a watering hole and the trees.
 const HOUSES: House[] = JURASSIC ? [] : TOWN_HOUSES;
 
 const CAMPFIRE: Vec2 = [12.5, 12.5];
-// The two far diagonals, so the benches frame the fountain as you walk in from the lane.
-const DIAGONALS = [-3, -1].map((k) => (k * Math.PI) / 4);
-
-// Seats at the benches' centres. The bench's long axis runs tangent to the fountain, so its seat faces
-// the fountain along (-cos a, -sin a); `yaw` is the camera yaw looking that way (fwd = (-sin yaw, -cos yaw)).
-// `stand` is 3.14 from the fountain: clear of both its collider (3.0 with the player radius) and the bench's (3.275).
 export type Seat = { at: Vec2; yaw: number; stand: Vec2 };
-const BENCHES: Seat[] = DIAGONALS.map((a) => ({
-  at: around([0, 0], 4, a),
-  yaw: Math.atan2(Math.cos(a), Math.sin(a)),
-  stand: around([0, 0], 3.14, a),
-}));
+// The benches on the lake's north shore face its middle: the long axis runs across that line, `yaw` is the camera yaw
+// looking along it (fwd = (-sin yaw, -cos yaw)), and `stand` is a step toward the water, clear of the bench's collider.
+const bearing = ([x, z]: Vec2) => Math.atan2(z - LAKE.at[1], x - LAKE.at[0]);
+const BENCH_SEATS: Seat[] = BENCHES.map((at) => {
+  const a = bearing(at);
+  return { at, yaw: Math.atan2(Math.cos(a), Math.sin(a)), stand: around(at, 0.86, a + Math.PI) };
+});
 
-// The campfire's three log seats and its stool sit on a ring of radius 2, facing the fire. The plaza side stays open.
+// The campfire's three log seats and its stool sit on a ring of radius 2, facing the fire. The side toward the middle stays open.
 const FIRE_ANGLES = [-1, 1, 3].map((k) => (k * Math.PI) / 4);
 const STOOL_ANGLE = Math.PI;
 // `stand` is behind the seat, away from the fire: the log's collider reaches 2.4 from the fire, plus the player's radius.
@@ -176,11 +156,11 @@ export const FIRE_SEATS: Seat[] = [...FIRE_ANGLES, STOOL_ANGLE].map((a) => ({
   stand: around(CAMPFIRE, 3.05, a),
 }));
 
-export const SEATS: Seat[] = JURASSIC ? FIRE_SEATS : [...BENCHES, ...FIRE_SEATS];
+export const SEATS: Seat[] = JURASSIC ? FIRE_SEATS : [...BENCH_SEATS, ...FIRE_SEATS];
 
-const WATER_Y = 0.37; // the fountain's water surface (0.14 x 2.5) plus a hair
+const WATER_Y = 0.16; // clear of the lake's surface, which is drawn pulled toward the camera
 
-// The radio on the red stall's counter, where the middle pumpkin was. `rot` turns it to face the plaza.
+// The radio on the red stall's counter, where the middle pumpkin was. `rot` turns it to face the village.
 // In the park it stands on the ground at the foot of an old stump by the lane's end, leaning back against it, facing the way
 // you come in. The stump is about 0.55 m across from its centre; the radio is 0.18 m deep, so its centre sits 0.55 m out along
 // the way it faces and its back overlaps the stump's base by a few cm. `tilt` leans its top back toward the stump (radians).
@@ -194,45 +174,38 @@ export const RADIO = JURASSIC
     }
   : { at: [-5.3, 6.1] as Vec2, y: 0.92, rot: Math.atan2(5.3, -6.1), tilt: 0 };
 
-const COUNTER_GOODS: Prop[] = [
-  { kind: "pumpkin", at: [-5.9, 5.3], y: 0.92, rot: 0.3 },
-  { kind: "pumpkin", at: [-5.9, 6.8], y: 0.92, rot: 2.6 },
-  { kind: "melon", at: [5.1, 5.4], y: 0.92, rot: 0.8 },
-  { kind: "carrot", at: [5.9, 6.0], y: 0.92, rot: 2.2 },
-  { kind: "carrot", at: [5.1, 6.4], y: 0.92, rot: 4 },
-  { kind: "melon", at: [5.9, 6.9], y: 0.92, rot: 5.1 },
-];
-
-// A large pot on one side of the door and a small one on the other, clear of the 2.5-wide doorstep slab's centre.
+// A large pot on one side of the door and a small one on the other.
 function doorPots(h: House): Prop[] {
   const { yaw } = FACING[h.facing];
   const side = h.sign === "right" ? -1 : 1;
   const front = (h.depth * MODULE) / 2 + 0.45;
   return [
-    { kind: "pot-large", at: toWorld(h.at, yaw, [side * 1.1, front]) },
-    { kind: "pot-small", at: toWorld(h.at, yaw, [-side * 1.1, front]), rot: 0.7 },
+    { kind: "pot-large", at: toWorld(h.at, yaw, [doorShift(h) + side * 1.1, front]) },
+    { kind: "pot-small", at: toWorld(h.at, yaw, [doorShift(h) - side * 1.1, front]), rot: 0.7 },
   ];
 }
 
-const PROP_LIST: Prop[] = [
-  { kind: "fountain", at: [0, 0] },
-  // Benches face the fountain on diagonals, leaving the four walkways open.
-  ...DIAGONALS.map((a): Prop => ({ kind: "bench", at: around([0, 0], 4, a), rot: -a })),
-  { kind: "stall-red", at: [-5.5, 6] },
-  { kind: "stall-green", at: [5.5, 6] },
-  { kind: "cart", at: [-8, 5], rot: 0.2 },
-  { kind: "log-stack", at: [8, 5] },
-  // The log seats leave the side facing the plaza open.
+// The log seats leave the side facing the village open.
+const CAMP_SEATS: Prop[] = [
   ...FIRE_ANGLES.map((a): Prop => ({ kind: "log", at: around(CAMPFIRE, 2, a), rot: -a - Math.PI / 2 })),
   { kind: "stool", at: around(CAMPFIRE, 2, STOOL_ANGLE) },
-  ...[-1, 1].flatMap((side): Prop[] => [
-    { kind: "fence", at: [side * 21.25, -2.5] },
-    { kind: "fence-gate", at: [side * 21.25, 0] },
-    { kind: "fence", at: [side * 21.25, 2.5] },
-    { kind: "fence", at: [side * 19.95, -3.75], rot: Math.PI / 2 },
-    { kind: "fence", at: [side * 19.95, 3.75], rot: Math.PI / 2 },
-  ]),
-  { kind: "cart-high", at: [19.9, -1.6] },
+];
+
+const PROP_LIST: Prop[] = [
+  ...BENCHES.map((at): Prop => ({ kind: "bench", at, rot: -bearing(at) })),
+  ...PROPS_PLACED,
+  ...CAMP_SEATS,
+  ...TOWN_HOUSES.flatMap(doorPots),
+  { kind: "lily-large", at: [-17.6, 21.6], y: WATER_Y, rot: 0.4 },
+  { kind: "lily-small", at: [-16.2, 23], y: WATER_Y, rot: 1.9 },
+  { kind: "lily-large", at: [-11.4, 22.4], y: WATER_Y, rot: 3.3 },
+  { kind: "tent", at: around(CAMPFIRE, 4.8, Math.PI / 4), rot: -3 * Math.PI / 4 },
+];
+
+// What the park is dressed from (see `dress`). It shares the campfire with the town; the rest is its own.
+const PARK_BASE: Prop[] = [
+  { kind: "log-stack", at: [8, 5] },
+  ...CAMP_SEATS,
   { kind: "rock-large", at: [-12.5, -9.5], rot: 0.4 },
   { kind: "rock-small", at: [-10.6, -7.4], rot: 1.2 },
   { kind: "rock-wide", at: [-14.6, -7.6], rot: 0.6 },
@@ -245,27 +218,19 @@ const PROP_LIST: Prop[] = [
   { kind: "rock-large", at: [6, -23.5], rot: 2 },
   { kind: "rock-small", at: [8.6, -22.6], rot: 0.3 },
   { kind: "rock-wide", at: [-7, 23.8], rot: 0.4 },
-  // Goods on the stall counters (their tops sit at 0.92) and spilling off the cart.
-  ...COUNTER_GOODS,
   { kind: "pumpkin", at: [-9.7, 4.1], rot: 0.5 },
   { kind: "melon", at: [-9.9, 5.3], rot: 2 },
   { kind: "carrot", at: [-9.6, 6.4], rot: 1 },
   { kind: "wheel", at: [-9.4, 2.9], rot: 1.2 },
-  ...HOUSES.flatMap(doorPots),
-  { kind: "lily-large", at: around([0, 0], 1.25, 0.6), y: WATER_Y, rot: 0.4 },
-  { kind: "lily-small", at: around([0, 0], 1.3, 2.5), y: WATER_Y, rot: 1.9 },
-  { kind: "lily-large", at: around([0, 0], 1.2, 4.3), y: WATER_Y, rot: 3.3 },
-  { kind: "tent", at: around(CAMPFIRE, 4.8, Math.PI / 4), rot: -3 * Math.PI / 4 },
 ];
 
 /** Jurassic skin: the park is wild, so the town's built things go and its fossils, eggs, rocks and logs stay. */
 function dress(p: Prop): Prop[] {
   const at = (dx: number, dz: number): Vec2 => [p.at[0] + dx, p.at[1] + dz];
   switch (p.kind) {
-    // Eggs and amber only where they lay on the ground (not on the stall counters, which are gone).
-    case "pumpkin": return p.y === undefined ? [{ ...p, kind: "j-egg" }] : [];
-    case "melon": return p.y === undefined ? [{ ...p, kind: "j-amber" }] : [];
-    case "carrot": return p.y === undefined ? [{ ...p, kind: "j-egg-small" }] : [];
+    case "pumpkin": return [{ ...p, kind: "j-egg" }];
+    case "melon": return [{ ...p, kind: "j-amber" }];
+    case "carrot": return [{ ...p, kind: "j-egg-small" }];
     case "stool": return [{ ...p, kind: "stump-round" }]; // the campfire's fourth seat
     case "rock-large": return [{ ...p, kind: "j-rock-2" }];
     case "rock-wide": return [{ ...p, kind: "j-rock-2" }];
@@ -275,9 +240,7 @@ function dress(p: Prop): Prop[] {
       { kind: "j-nest", at: p.at },
       ...[0, 2.1, 4.2].map((a): Prop => ({ kind: "j-egg", at: [p.at[0] + Math.cos(a) * 0.3, p.at[1] + Math.sin(a) * 0.3], rot: a })),
     ];
-    // Kept: the campfire's log seats and the town's woodland. Everything else built (stalls, benches, carts, fences,
-    // tents, pots, the fountain and its lilies) is dropped.
-    case "log": return [p];
+    case "log": return [p]; // the campfire's seats
     default: return [];
   }
 }
@@ -315,18 +278,19 @@ export const TOWN = {
   spawn: [0, 17.5] as Vec2,
   dog: [0.3, 13.5] as Vec2,
   houses: HOUSES,
-  props: JURASSIC ? [...PROP_LIST.flatMap(dress), ...JURASSIC_EXTRAS] : PROP_LIST,
-  // At most 8: with the campfire that is the scene's 9-point-light budget.
-  // Four light the square's corners; the campfire has its own glow.
-  lanterns: (JURASSIC ? [] : [[0, -10], [-7.6, -7.6], [7.6, -7.6], [-7.6, 7.6], [7.6, 7.6], [-1.9, 12], [1.9, 12]]) as Vec2[],
-  paths: [
-    { from: [-PLAZA, -PLAZA], to: [PLAZA, PLAZA] }, // plaza
+  props: JURASSIC ? [...PARK_BASE.flatMap(dress), ...JURASSIC_EXTRAS] : PROP_LIST,
+  // The town's lanterns line its roads; the campfire has its own glow.
+  lanterns: JURASSIC ? [] : LANTERNS,
+  // The park's worn earth where a plaza and a lane once were. The town has dirt roads instead.
+  paths: (JURASSIC ? [
+    { from: [-PLAZA, -PLAZA], to: [PLAZA, PLAZA] },
     { from: [-MODULE / 2, PLAZA], to: [MODULE / 2, PLAZA + 4 * MODULE] }, // lane to the spawn
-    ...HOUSES.map(doorstep),
-  ] as Rect[],
+  ] : []) as Rect[],
+  roads: JURASSIC ? [] : ROADS,
   campfire: CAMPFIRE,
-  windmill: JURASSIC ? null : { at: [-17, -16] as Vec2, facing: "s" as Facing },
+  windmill: JURASSIC ? null : WINDMILL,
   pond: JURASSIC ? POND : null,
+  lake: JURASSIC ? null : LAKE,
 };
 
 export type Collider =
@@ -335,6 +299,11 @@ export type Collider =
 
 function footprint(at: Vec2, shape: Footprint, rot: number): Collider {
   return "r" in shape ? { kind: "circle", at, r: shape.r } : { kind: "rect", at, w: shape.w, d: shape.d, rot };
+}
+
+function dockCollider(): Collider {
+  const [x, z] = [DOCK.to[0] - DOCK.from[0], DOCK.to[1] - DOCK.from[1]];
+  return { kind: "rect", at: [DOCK.from[0] + x / 2, DOCK.from[1] + z / 2], w: Math.hypot(x, z), d: DOCK.width, rot: Math.atan2(-z, x) };
 }
 
 const BUILT: Collider[] = [
@@ -352,6 +321,8 @@ const BUILT: Collider[] = [
   // The watering hole blocks only its deep middle; its big rim rocks block where they stand.
   ...(TOWN.pond ? [{ kind: "circle", at: TOWN.pond.at, r: TOWN.pond.deep } as Collider] : []),
   ...(JURASSIC ? POND_ROCKS.map((k): Collider => ({ kind: "circle", at: k.at, r: k.r })) : []),
+  // The lake likewise blocks its deep middle. The dock is solid to the dog; the visitor walks it (see `walkDock`).
+  ...(TOWN.lake ? [{ kind: "circle", at: TOWN.lake.at, r: TOWN.lake.deep } as Collider, dockCollider()] : []),
 ];
 
 function contains(c: Collider, x: number, z: number, pad: number) {
@@ -363,8 +334,20 @@ function contains(c: Collider, x: number, z: number, pad: number) {
   return Math.abs(dx * cos - dz * sin) < c.w / 2 + pad && Math.abs(dx * sin + dz * cos) < c.d / 2 + pad;
 }
 
+/** True within `pad` of the park's worn earth or one of the town's roads. */
 export function onPath(x: number, z: number, pad: number) {
+  if (TOWN.roads.length && roadDistance(x, z) < pad) return true;
   return TOWN.paths.some(({ from, to }) => x > from[0] - pad && x < to[0] + pad && z > from[1] - pad && z < to[1] + pad);
+}
+
+/** True within `pad` of the town lake's shoreline, or on its water. */
+export function inLake(x: number, z: number, pad = 0) {
+  return !!TOWN.lake && lakeDistance(x, z) < pad;
+}
+
+/** How far the water sound's source is: the park's pond, or the town's waterfall. */
+export function waterDistance(x: number, z: number) {
+  return TOWN.pond ? Math.hypot(x - TOWN.pond.at[0], z - TOWN.pond.at[1]) : splashDistance(x, z);
 }
 
 /** Deterministic pseudo-random numbers, so the town looks the same on every visit. */
@@ -392,21 +375,28 @@ function extraConifers(): Tree[] {
   }
   return out;
 }
+/** Where a tree would stand between the arriving camera (south-east) and the campfire, the lake or the entrance. */
+function hidesView(x: number, z: number) {
+  const front = x + z > 14 && Math.abs(x - z) < 15;
+  const beforeLake = x + z > 1 && Math.hypot(x - LAKE.at[0], z - LAKE.at[1]) < LAKE.r * 1.45 + 8;
+  return front || beforeLake || Math.hypot(x - CAMPFIRE[0], z - CAMPFIRE[1]) < 6.5 || Math.hypot(x, z - 17.5) < 4;
+}
+
 const TREE_TYPES = ["tree_default", "tree_oak", "tree_detailed", "tree_pineRoundA"];
 
 export const TREES: Tree[] = JURASSIC ? [...JURASSIC_TREES, ...extraConifers()] : (() => {
   const out: Tree[] = [];
   const rnd = seeded(7);
-  for (let tries = 0; out.length < 36 && tries < 5000; tries++) {
+  for (let tries = 0; out.length < 52 && tries < 9000; tries++) {
     const a = rnd() * Math.PI * 2;
-    const r = 18.5 + rnd() * (ISLAND_RADIUS - 19);
+    const r = 11 + rnd() * (ISLAND_RADIUS - 11.5);
     const at: Vec2 = [Math.cos(a) * r, Math.sin(a) * r];
     const type = TREE_TYPES[Math.floor(rnd() * TREE_TYPES.length)];
     const scale = 1.8 + rnd() * 1.2;
     const turn = rnd() * Math.PI * 2;
     const nearWindmill = !!TOWN.windmill && Math.hypot(at[0] - TOWN.windmill.at[0], at[1] - TOWN.windmill.at[1]) < 5.5; // its sails sweep 3.9 out
     const crowded = out.some((t) => Math.hypot(t.at[0] - at[0], t.at[1] - at[1]) < 2.2);
-    if (!nearWindmill && !crowded && !onPath(...at, 1.5) && !BUILT.some((c) => contains(c, ...at, 1.2))) {
+    if (!nearWindmill && !crowded && !onPath(...at, 1.2) && !inLake(...at, 2.5) && !hidesView(...at) && !BUILT.some((c) => contains(c, ...at, 1.6))) {
       out.push({ at, type, scale, turn });
     }
   }
@@ -432,7 +422,7 @@ const woodland = JURASSIC ? JURASSIC_WOODLAND : (() => {
     const a = rnd() * Math.PI * 2;
     const at = around(t.at, 0.9 + t.scale * 0.3, a);
     const tooClose = out.some((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < 4);
-    if (!tooClose && Math.hypot(...at) < ISLAND_RADIUS - 1 && !onPath(...at, 1) && !BUILT.some((c) => contains(c, ...at, 0.7))
+    if (!tooClose && Math.hypot(...at) < ISLAND_RADIUS - 1 && !onPath(...at, 1) && !inLake(...at, 1) && !BUILT.some((c) => contains(c, ...at, 0.7))
       && !treeColliders.some((c) => contains(c, ...at, 0.65))) {
       out.push({ kind: kinds[out.length], at, rot: rnd() * Math.PI * 2 });
     }

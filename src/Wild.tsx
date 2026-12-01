@@ -1,13 +1,13 @@
 // The Jurassic park's wild ground and its watering hole (used only when WORLD.id === "jurassic").
 // WildGround: one transparent decal over the lawn, painted on a canvas: packed earth where the plaza and lane were,
-// faint game trails, a muddy bank round the pond (darker where wet) and footprints. Pond: an irregular, shallow,
-// see-through water surface with soft shorelines and drifting ripples; no jets.
+// faint game trails, a muddy bank round the pond (darker where wet) and footprints. Pond: the water in it (Water.tsx).
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, MeshStandardMaterial, SRGBColorSpace } from "three";
+import { CanvasTexture, MeshStandardMaterial, SRGBColorSpace } from "three";
 import { ISLAND_RADIUS, POND, TOWN, pondRadius, seeded } from "./town";
-import { mixPair, night, palette } from "./theme";
+import { mixPair, night } from "./theme";
 import { groundGeometry } from "./terrain";
+import Water from "./Water";
 
 const EARTH: readonly [string, string] = ["#a58558", "#2e261a"];
 const SPAN = (ISLAND_RADIUS + 2) * 2;
@@ -139,92 +139,6 @@ export function WildGround() {
   );
 }
 
-const WATER_Y = 0.06;
-const RINGS = 12;
-const SEGS = 96;
-
-/** A warped disc: radius follows `pondRadius`, a little wider so the transparent edge laps onto the bank. aF: 0 centre .. 1 rim. */
-function pondGeometry() {
-  const pos: number[] = [];
-  const f: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i <= RINGS; i++) {
-    const k = i / RINGS;
-    for (let j = 0; j < SEGS; j++) {
-      const a = (j / SEGS) * Math.PI * 2;
-      const r = k * pondRadius(a) * 1.12;
-      pos.push(POND.at[0] + Math.cos(a) * r, WATER_Y, POND.at[1] + Math.sin(a) * r);
-      f.push(k / 1.0);
-    }
-  }
-  for (let i = 0; i < RINGS; i++) {
-    for (let j = 0; j < SEGS; j++) {
-      const a = i * SEGS + j;
-      const b = i * SEGS + ((j + 1) % SEGS);
-      const c = (i + 1) * SEGS + j;
-      const d = (i + 1) * SEGS + ((j + 1) % SEGS);
-      idx.push(a, b, c, b, d, c);
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  g.setAttribute("aF", new Float32BufferAttribute(f, 1));
-  g.setIndex(idx);
-  g.computeVertexNormals(); // flat disc: every normal points up
-  return g;
-}
-
-const time = { value: 0 };
-
-function waterSurface() {
-  const m = new MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.22, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = time;
-    shader.uniforms.uNight = night;
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float aF;\nvarying float vF;\nvarying vec2 vWp;")
-      .replace("#include <begin_vertex>", `#include <begin_vertex>
-        vF = aF;
-        vWp = (modelMatrix * vec4(transformed, 1.0)).xz;`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uNight;\nvarying float vF;\nvarying vec2 vWp;")
-      .replace("#include <color_fragment>", /* glsl */ `#include <color_fragment>
-        {
-          vec2 p = vWp;
-          // Two slow, crossing swells and a finer shimmer: cheap, no normals needed.
-          float w1 = sin(p.x * 2.3 + uTime * 0.55 + 1.4 * sin(p.y * 1.7 - uTime * 0.3));
-          float w2 = sin(p.y * 2.9 - uTime * 0.7 + 1.2 * sin(p.x * 2.1 + uTime * 0.35));
-          float w3 = sin((p.x + p.y) * 6.5 + uTime * 1.3) * sin((p.x - p.y) * 5.7 - uTime * 1.0);
-          float ripple = smoothstep(0.55, 1.0, w1 * w2 * 0.5 + 0.5 * w3 * 0.6 + 0.35);
-          vec2 cell = floor(p * 11.0);
-          float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-          float sparkle = step(0.965, h) * (0.5 + 0.5 * sin(uTime * 2.2 + h * 80.0)) * (1.0 - 0.7 * uNight);
-          float shallow = smoothstep(0.15, 0.95, vF);
-          vec3 deep = diffuseColor.rgb * vec3(0.5, 0.62, 0.6);
-          vec3 lit = diffuseColor.rgb * 1.12 + vec3(0.06, 0.05, 0.0);
-          diffuseColor.rgb = mix(deep, lit, shallow);
-          diffuseColor.rgb += ripple * 0.07 * (1.0 - 0.5 * uNight) + sparkle * 0.2;
-          // See-through: clearer toward the rim, fading to nothing right at the shoreline.
-          diffuseColor.a = (0.9 - 0.3 * shallow) * (1.0 - smoothstep(0.62, 1.0, vF));
-        }`);
-  };
-  m.customProgramCacheKey = () => "pond-water";
-  m.userData.noHalftone = true;
-  return m;
-}
-
 export function Pond() {
-  const geo = useMemo(pondGeometry, []);
-  const mat = useMemo(waterSurface, []);
-  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
-  const c = useMemo(() => new Color(), []);
-  useFrame((state) => {
-    time.value = state.clock.elapsedTime;
-    mixPair(palette.water, night.value, c);
-    mat.color.copy(c);
-    // No lanterns here, so at night the water holds a faint moon sheen of its own.
-    mat.emissive.copy(c);
-    mat.emissiveIntensity = 0.5 * night.value;
-  });
-  return <mesh geometry={geo} material={mat} renderOrder={2} userData={{ noHalftone: true }} />;
+  return <Water at={POND.at} radius={pondRadius} />;
 }
