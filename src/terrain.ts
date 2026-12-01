@@ -2,6 +2,7 @@
 import { BufferGeometry, Float32BufferAttribute, Quaternion, Vector3 } from "three";
 import { FACING, MODULE, PROPS, RADIO, TOWN, pondRadius, type PropKind } from "./town";
 import { terrainHeight, type Zone } from "./terrainMath";
+import type { Point } from "./undersideMath";
 
 /** Built things, which need level ground. Rocks, logs, stumps and bones settle into the slopes instead. */
 const LEVEL_PROPS: PropKind[] = [
@@ -70,6 +71,15 @@ export function slopePitch(x: number, z: number, yaw: number, half: number) {
 
 const STEP = 0.6; // m between rings
 const SEGMENTS = 180;
+
+/** The outer ring of a `groundGeometry` disc: its last `SEGMENTS` vertices, in order. */
+export function groundRim(ground: BufferGeometry): Point[] {
+  const at = ground.getAttribute("position");
+  return Array.from({ length: SEGMENTS }, (_, j): Point => {
+    const i = at.count - SEGMENTS + j;
+    return [at.getX(i), at.getY(i), at.getZ(i)];
+  });
+}
 
 /** A disc following the ground, with UVs mapping the square round it as seen from above (north at the top). */
 export function groundGeometry(radius: number) {

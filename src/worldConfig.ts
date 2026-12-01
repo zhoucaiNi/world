@@ -2,6 +2,7 @@
 // Everything that differs between the two worlds lives here; the layout in town.ts is shared.
 
 import type { Activity } from "./activity";
+import { CLOUDS, type CloudRing } from "./cloudMath";
 
 type Pair = readonly [string, string]; // [day, night] colour, like `palette` in theme.ts
 type Swap = readonly (readonly [readonly number[], number])[]; // atlas colour -> palette tone index (see Birds.tsx)
@@ -39,7 +40,7 @@ export type WorldConfig = {
     treeScale: number; // conifer scale relative to the town tree at the same spot
     broadShare: number; // share of conifers that are the broad kind; the rest are tall and narrow
   };
-  overview: { treeScale: number; nightLift: number }; // from above only: conifer size, and extra fill light at night
+  overview: { treeScale: number; nightLift: number; clouds: CloudRing[] }; // from above only: conifer size, extra fill light at night, clouds
   marker: { radius: number; height: number }; // overhead view: the ring under the animal and its tag height, metres
   affectionCookie: string;
   text: {
@@ -80,7 +81,7 @@ const town: WorldConfig = {
     sky: { haze: null, mountains: false },
   },
   flora: null,
-  overview: { treeScale: 1, nightLift: 0 },
+  overview: { treeScale: 1, nightLift: 0, clouds: CLOUDS.town },
   marker: { radius: 1.6, height: 2.4 },
   affectionCookie: "world-dog",
   text: {
@@ -116,6 +117,9 @@ const jurassic: WorldConfig = {
     sun: ["#ffe9b0", "#ffb35c"],
     lawn: ["#86b06a", "#233f2e"],
     water: ["#7cc4b0", "#245448"],
+    rock: ["#66684a", "#2c3c2e"], // mossy
+    soil: ["#5c4a30", "#2a3222"],
+    cloud: ["#adc29c", "#4e7c68"],
   },
   atmosphere: {
     // Dense, humid air: fog closes in early and takes a warm green-gold tint by day. Hemisphere stays high so shadows are never black.
@@ -129,7 +133,7 @@ const jurassic: WorldConfig = {
     sky: { haze: "#ffd89a", mountains: true },
   },
   flora: { ferns: 380, fernModels: 110, cycads: 75, treeFerns: 65, horsetails: 80, boulders: 32, treeScale: 0.7, broadShare: 0.2 },
-  overview: { treeScale: 0.45, nightLift: 3.5 }, // full-height conifers hide the island, and its night is near black
+  overview: { treeScale: 0.45, nightLift: 3.5, clouds: CLOUDS.jurassic }, // full-height conifers hide the island, and its night is near black
   marker: { radius: 2.8, height: 3.3 },
   affectionCookie: "world-dino",
   text: {
