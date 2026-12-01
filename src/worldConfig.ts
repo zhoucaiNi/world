@@ -52,6 +52,7 @@ export type WorldConfig = {
     affectionAria: string; // prefix of the aria-label
     birdsLabel: string; // volume slider label
     waterLabel: string; // volume slider label for the waterfall / watering hole
+    loading: string; // the loading screen's title (index.html repeats it)
     mapLabel: string; // aria-label of the minimap
   };
 };
@@ -93,6 +94,7 @@ const town: WorldConfig = {
     affectionAria: "Shiba affection",
     birdsLabel: "Birds",
     waterLabel: "Waterfall",
+    loading: "Loading the town",
     mapLabel: "Town map",
   },
 };
@@ -145,6 +147,7 @@ const jurassic: WorldConfig = {
     affectionAria: "Dinosaur affection",
     birdsLabel: "Calls",
     waterLabel: "Watering hole",
+    loading: "Loading the Jurassic",
     mapLabel: "Park map",
   },
 };

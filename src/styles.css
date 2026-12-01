@@ -122,19 +122,27 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
   background: radial-gradient(ellipse at center, transparent 40%, var(--vignette) 100%);
 }
 
-.veil {
-  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 18px;
-  background: var(--veil);
-  transition: opacity 900ms ease;
-}
+/* The loading screen: the island drawn across the whole window, with its words in the sky above it. */
+.veil { position: fixed; inset: 0; z-index: 50; background: var(--veil); transition: opacity 900ms ease; }
 .veil.done { opacity: 0; pointer-events: none; }
-.veil-map {
-  width: min(320px, 70vw); height: min(320px, 70vw); border-radius: 50%;
-  background: var(--card); border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
+.veil-island { position: absolute; inset: 0; width: 100%; height: 100%; }
+.veil-card {
+  position: absolute; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%);
+  width: min(360px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  padding: 12px 16px; border: 1px solid var(--card-line); border-radius: var(--radius); background: var(--card);
+  box-shadow: var(--card-shadow); text-align: center;
 }
-.veil .veil-pct { font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-.veil p { margin: 0; font-size: 14px; color: var(--ink-soft); max-width: 84vw; text-align: center; }
+.veil-card p { margin: 0; }
+.veil-title { font: var(--display-weight) 20px var(--display); color: var(--title); font-variant-numeric: tabular-nums; }
+.veil-bar { height: 4px; margin: 10px 0; background: var(--card-line); }
+.veil-bar i { display: block; width: 0; height: 100%; background: var(--button); }
+.veil-tip { font-size: 13px; color: var(--ink-soft); text-wrap: balance; }
+@media (max-height: 500px) {
+  .veil-card { top: calc(8px + env(safe-area-inset-top)); width: min(440px, calc(100vw - 32px)); padding: 6px 12px; }
+  .veil-title { font-size: 15px; }
+  .veil-bar { margin: 4px 0; }
+  .veil-tip { font-size: 11px; }
+}
 
 .crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .crosshair .dot {

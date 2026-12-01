@@ -6,7 +6,7 @@ import World from "./World";
 import JurassicInventory from "./JurassicInventory";
 import Halftone from "./Halftone";
 import Minimap from "./Minimap";
-import LoadingMap from "./LoadingMap";
+import LoadingIsland from "./LoadingIsland";
 import { CHANNELS, getVolumes, isMuted, onMuteChange, setMuted, setVolume, setPausedAudio, type Channel } from "./Sound";
 import { TOWN } from "./town";
 import Joystick, { isTouchScreen, stick } from "./Joystick";
@@ -80,11 +80,12 @@ function Clock() {
   );
 }
 
-function Veil({ done, progress }: { done: boolean; progress: number }) {
+function Veil({ done, progress, loaded, onBuilt }: { done: boolean; progress: number; loaded: boolean; onBuilt: () => void }) {
+  const [gone, setGone] = useState(false); // once dissolved, drop it and its full-window canvases
+  if (gone) return null;
   return (
-    <div className={`veil${done ? " done" : ""}`} aria-hidden={done}>
-      <LoadingMap progress={progress / 100} done={done} />
-      <p>{TIP}</p>
+    <div className={`veil${done ? " done" : ""}`} aria-hidden={done} onTransitionEnd={(e) => { if (done && e.target === e.currentTarget) setGone(true); }}>
+      <LoadingIsland progress={progress / 100} loaded={loaded} tip={TIP} onBuilt={onBuilt} />
     </div>
   );
 }
@@ -176,14 +177,14 @@ export default function App() {
   const aim = useAim();
   const affection = useAffection();
 
-  // Lift the veil once every model and texture has loaded, not on a timer. Models stream in
-  // waves, so wait for loading to stay finished briefly, and keep a short minimum so it never flashes.
+  // Lift the veil once every model and texture has loaded and the loading screen has finished drawing the island
+  // (which takes a moment even when all is cached, so it never flashes). Models stream in waves, so wait for loading
+  // to stay finished briefly. The drawing starts its last stretch sooner, so it is done by the time that wait is over.
   const { active, progress } = useProgress();
-  const [minShown, setMinShown] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setMinShown(true), arrivalSeat ? 0 : 1200);
-    return () => clearTimeout(t);
-  }, []);
+  const settled = sceneReady && !active && progress >= 100;
+  const loaded = useStayed(settled, 100);
+  const calm = useStayed(settled, arrivalSeat ? 100 : 300);
+  const [built, setBuilt] = useState(!!arrivalSeat); // arriving by the campfire shows a still instead
   const [locked, setLocked] = useState(false);
   useEffect(() => {
     const sync = () => setLocked(document.pointerLockElement !== null);
@@ -201,10 +202,8 @@ export default function App() {
 
 
   useEffect(() => {
-    if (ready || !sceneReady || !minShown || active || progress < 100) return;
-    const t = setTimeout(() => setReady(true), arrivalSeat ? 100 : 300);
-    return () => clearTimeout(t);
-  }, [ready, sceneReady, minShown, active, progress]);
+    if (calm && built) setReady(true);
+  }, [calm, built]);
 
   useEffect(() => {
     if (!ready || !arrivalSeat) return;
@@ -310,9 +309,20 @@ export default function App() {
       </div>}
       {aboutOpen && <About touch={TOUCH} onClose={() => setAboutOpen(false)} />}
 
-      {!arrivalSeat && <Veil done={ready} progress={progress} />}
+      {!arrivalSeat && <Veil done={ready} progress={progress} loaded={loaded} onBuilt={() => setBuilt(true)} />}
     </>
   );
+}
+
+/** True once `value` has stayed true for `ms`. */
+function useStayed(value: boolean, ms: number) {
+  const [stayed, setStayed] = useState(false);
+  useEffect(() => {
+    if (!value) { setStayed(false); return; }
+    const t = setTimeout(() => setStayed(true), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return stayed;
 }
 
 function SceneReady({ onReady }: { onReady: (ready: boolean) => void }) {

@@ -32,6 +32,9 @@ Jurassic world a "Go drink · G" button sends the stegosaurus to the pond.
 - `src/Prehistoric.tsx`, `src/Wild.tsx`, `src/lod.ts`, `src/jurassicStyle.ts`: the Jurassic plants (with distance levels of detail),
   the earth and pond, and the flat look applied to its models.
 - `src/App.tsx`: loading veil, HUD, sound mixer.
+- `src/LoadingIsland.tsx`, `src/loadingDraw.ts`, `src/loadingMath.ts`: the loading screen, which draws the island going up
+  from the same layout data and camera angle as the overview. `index.html` shows the same card before the app arrives,
+  repeating the sky colours and words (`tests/boot.test.ts` keeps them in step).
 - `src/Overview.tsx`, `src/overviewMath.ts`, `src/viewMode.ts`: the overhead camera, its maths, and which view is on.
 - `src/Backdrop.tsx`, `src/undersideMath.ts`, `src/cloudMath.ts`: the rock under the island and the clouds round it, seen
   only from above. The sky behind them is in `src/Sky.tsx`; their colours are `rock`, `soil` and `cloud` in the palette.
