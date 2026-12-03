@@ -8,14 +8,12 @@ import { night } from "./theme";
 import { isPov } from "./viewMode";
 import { updateSound } from "./Sound";
 import { startsStick, stick } from "./Joystick";
-import { stickTurn } from "./joystickMath";
 import { heightAt } from "./terrain";
 
 const EYE = 1.2; // eye height
 const SPEED = 4;
 const MOUSE_LOOK = 0.0025; // rad per mouse count while the pointer is locked
 const TOUCH_LOOK = 0.004; // rad per dragged pixel on touch screens
-const STICK_TURN = 2.2; // rad/s with the joystick pushed fully sideways
 const PITCH_MIN = -0.7;
 const PITCH_MAX = 0.5;
 const RADIUS = 0.4;
@@ -41,7 +39,7 @@ export const seat = { toggle: () => {} };
 const floorAt = (x: number, z: number) => heightAt(x, z) + (TOWN.lake ? deckLift(x, z) : 0);
 
 /** First-person visitor: click to lock the mouse and look around, WASD or arrows to walk.
- *  Touch screens drag to look, since they can't lock a pointer. */
+ *  On touch screens the first finger moves and the second drags to look. */
 export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) {
   const pos = useRef(new Vector3(arrivalSeat?.at[0] ?? TOWN.spawn[0], 0, arrivalSeat?.at[1] ?? TOWN.spawn[1]));
   const yaw = useRef(arrivalSeat?.yaw ?? 0); // 0 looks toward -z, north up the road into the village
@@ -122,10 +120,11 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
       const k = KEYS[e.key.toLowerCase()];
       if (k) held.current.delete(k);
     };
-    // Esc or switching tabs releases the lock, and keyups may never arrive: stop walking.
-    const release = () => held.current.clear();
-
     let drag: { id: number; x: number; y: number } | null = null;
+    const release = () => {
+      held.current.clear();
+      drag = null;
+    };
     const pDown = (e: PointerEvent) => {
       if (sit.current || !isPov() || startsStick(e)) return; // that finger is the joystick
       if (e.pointerType === "mouse") {
@@ -140,7 +139,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     const pMove = (e: PointerEvent) => {
       if (!isPov()) { drag = null; return; }
       if (sit.current) return;
-      if (document.pointerLockElement === canvas) { look(e.movementX, e.movementY, MOUSE_LOOK); return; }
+      if (e.pointerType === "mouse" && document.pointerLockElement === canvas) { look(e.movementX, e.movementY, MOUSE_LOOK); return; }
       if (!drag || e.pointerId !== drag.id) return;
       if (e.buttons === 0) { drag = null; return; }
       look(e.clientX - drag.x, e.clientY - drag.y, TOUCH_LOOK);
@@ -154,6 +153,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     window.addEventListener("pointermove", pMove);
     window.addEventListener("pointerup", pUp);
     window.addEventListener("pointercancel", pUp);
+    window.addEventListener("lostpointercapture", pUp);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
@@ -162,6 +162,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
       window.removeEventListener("pointermove", pMove);
       window.removeEventListener("pointerup", pUp);
       window.removeEventListener("pointercancel", pUp);
+      window.removeEventListener("lostpointercapture", pUp);
     };
   }, [camera, canvas]);
 
@@ -172,7 +173,6 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     // Away from first person nothing walks; an unmounted joystick never releases, so clear it before it is read.
     if (!isPov()) { h.clear(); stick.x = 0; stick.y = 0; }
 
-    if (!sit.current) yaw.current -= stickTurn(stick.x) * STICK_TURN * dt;
     const fwd = new Vector3(-Math.sin(yaw.current), 0, -Math.cos(yaw.current));
     const right = new Vector3(-fwd.z, 0, fwd.x);
     const dir = new Vector3();
@@ -181,11 +181,8 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
     if (h.has("right")) dir.add(right);
     if (h.has("left")) dir.sub(right);
 
-    // Keyboard keeps full speed; the stick scales it by how far it is pushed up or down.
-    let speed = SPEED;
-    if (dir.lengthSq() > 0) dir.normalize();
-    else speed *= Math.min(1, Math.abs(stick.y));
-    dir.addScaledVector(fwd, stick.y);
+    // Keep keyboard speed and analogue stick magnitude, capped at full speed when combined.
+    dir.normalize().addScaledVector(fwd, stick.y).addScaledVector(right, stick.x).clampLength(0, 1);
     const s = sit.current;
     const moving = !s && dir.lengthSq() > 0;
     let eye = 0;
@@ -203,7 +200,7 @@ export default function Player({ onSeat }: { onSeat: (s: SeatPrompt) => void }) 
       else if (s.down && s.t >= 1 && (stick.x || stick.y)) seat.toggle(); // the stick stands up too
     } else {
       const was: Vec2 = [p.x, p.z];
-      if (moving) p.addScaledVector(dir.normalize(), speed * dt);
+      if (moving) p.addScaledVector(dir, SPEED * dt);
       if (!(TOWN.lake && walkDock(was, p))) keepClear(p, RADIUS); // on the dock only its edges stop you
     }
 

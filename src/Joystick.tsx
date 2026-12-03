@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { DEBUG } from "./debug";
 import { stickInput } from "./joystickMath";
 
-/** Analogue input in [-1, 1]²: x turns right, y walks forward. Player reads it every frame. */
+/** Analogue input in [-1, 1]²: x moves right, y moves forward. Player reads it every frame. */
 export const stick = { x: 0, y: 0 };
 
 export const isTouchScreen = () => {
@@ -60,12 +60,14 @@ export default function Joystick({ onStart }: { onStart: () => void }) {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
+    window.addEventListener("lostpointercapture", up);
     window.addEventListener("blur", release); // the pause menu and tab switches let go
     return () => {
       window.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
+      window.removeEventListener("lostpointercapture", up);
       window.removeEventListener("blur", release);
       release();
     };

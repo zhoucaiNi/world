@@ -7,6 +7,7 @@
   --ink: #5a4036;
   --ink-soft: rgba(90, 64, 54, 0.72);
   --title: #c9735a;
+  --loading-title: #a4513c;
   --card: #fffaf4;
   --card-line: rgba(201, 115, 90, 0.18);
   --card-shadow: 0 8px 24px rgba(120, 80, 60, 0.18);
@@ -44,6 +45,7 @@
   --ink: #e9e2d0;
   --ink-soft: rgba(233, 226, 208, 0.72);
   --title: #ffe2a6;
+  --loading-title: var(--title);
   --card: rgba(14, 20, 42, 0.88);
   --card-line: rgba(255, 207, 122, 0.28);
   --card-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
@@ -82,6 +84,7 @@
   --ink: #f1f0df;
   --ink-soft: #c6d0bf;
   --title: #e5dcb4;
+  --loading-title: var(--title);
   --card: #1d2b22;
   --card-line: #718474;
   --card-shadow: 0 6px 18px rgba(4, 10, 6, .32);
@@ -133,7 +136,7 @@ h1, h2 { font-family: var(--display); font-weight: var(--display-weight); color:
   box-shadow: var(--card-shadow); text-align: center;
 }
 .veil-card p { margin: 0; }
-.veil-title { font: var(--display-weight) 20px var(--display); color: var(--title); font-variant-numeric: tabular-nums; }
+.veil-title { font: var(--display-weight) 20px var(--display); color: var(--loading-title); font-variant-numeric: tabular-nums; }
 .veil-bar { height: 4px; margin: 10px 0; background: var(--card-line); }
 .veil-bar i { display: block; width: 0; height: 100%; background: var(--button); }
 .veil-tip { font-size: 13px; color: var(--ink-soft); text-wrap: balance; }

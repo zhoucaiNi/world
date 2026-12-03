@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STICK_TRAVEL, stickInput, stickTurn } from "../src/joystickMath.ts";
+import { STICK_TRAVEL, stickInput } from "../src/joystickMath.ts";
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
@@ -18,13 +18,9 @@ test("pushing past the rim is full speed with the knob held on the rim", () => {
   near(s.knobX, STICK_TRAVEL);
 });
 test("up on the screen is forward", () => near(stickInput(0, -STICK_TRAVEL).y, 1));
-test("a mostly forward push walks straight", () => {
-  assert.equal(stickTurn(0), 0);
-  assert.equal(stickTurn(0.2), 0);
-  assert.equal(stickTurn(-0.2), 0);
-});
-test("turning ramps from the dead zone to full, either way", () => {
-  near(stickTurn(0.6), 0.5);
-  near(stickTurn(1), 1);
-  near(stickTurn(-1), -1);
+test("diagonal input moves on both axes at a combined maximum of full speed", () => {
+  const { x, y } = stickInput(-STICK_TRAVEL, -STICK_TRAVEL);
+  near(x, -Math.SQRT1_2);
+  near(y, Math.SQRT1_2);
+  near(Math.hypot(x, y), 1);
 });
