@@ -7,7 +7,7 @@ import { seeded } from "./town";
 import { grassMaterial, wind } from "./Grass";
 import { settle } from "./terrain";
 
-export type Spot = [x: number, z: number, rotation: number, scale: number];
+export type Spot = [x: number, z: number, rotation: number, scale: number, lift?: number]; // `lift` raises a plant off the ground, into a pot
 type Rgb = [number, number, number];
 
 /** Vertex soup shared by every plant part; `stem` is 1 where a flower's stem colour replaces the bloom colour. */
@@ -179,8 +179,8 @@ export function Plants({ spots, material, geometry, tint }: {
     const q = new Quaternion();
     const s = new Vector3();
     const c = new Color();
-    spots.forEach(([x, z, rot, sc], k) => {
-      im.setMatrixAt(k, m.compose(new Vector3(x, settle(x, z, 0.08 * sc), z), q.setFromAxisAngle(UP, rot), s.setScalar(sc)));
+    spots.forEach(([x, z, rot, sc, lift = 0], k) => {
+      im.setMatrixAt(k, m.compose(new Vector3(x, settle(x, z, 0.08 * sc) + lift, z), q.setFromAxisAngle(UP, rot), s.setScalar(sc)));
       im.setColorAt(k, c.setScalar(1 - tint + tint * (0.5 + 0.5 * Math.sin(x * 1.3 + z * 0.9))));
     });
     im.instanceMatrix.needsUpdate = true;
