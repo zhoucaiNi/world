@@ -178,10 +178,11 @@ export const RADIO = JURASSIC
 function doorPots(h: House): Prop[] {
   const { yaw } = FACING[h.facing];
   const side = h.sign === "right" ? -1 : 1;
-  const front = (h.depth * MODULE) / 2 + 0.45;
+  const wall = (h.depth * MODULE) / 2;
+  // Each pot stands far enough out to clear the wall's posts; the large one reaches up to 0.68 from its centre.
   return [
-    { kind: "pot-large", at: toWorld(h.at, yaw, [doorShift(h) + side * 1.1, front]) },
-    { kind: "pot-small", at: toWorld(h.at, yaw, [doorShift(h) - side * 1.1, front]), rot: 0.7 },
+    { kind: "pot-large", at: toWorld(h.at, yaw, [doorShift(h) + side * 1.1, wall + 0.72]) },
+    { kind: "pot-small", at: toWorld(h.at, yaw, [doorShift(h) - side * 1.1, wall + 0.45]), rot: 0.7 },
   ];
 }
 
