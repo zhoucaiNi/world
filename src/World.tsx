@@ -22,7 +22,7 @@ import Flashlight from "./Flashlight";
 import Radio from "./Radio";
 import Birds from "./Birds";
 import { Grass, grassMaterial } from "./Grass";
-import { Bushes, Flowers, bushMaterial, flowerMaterial } from "./Flora";
+import { Bushes, Flowers, bushMaterial, flowerMaterial, type Spot as PlantSpot } from "./Flora";
 import { JurassicLawn, JurassicTrees, PondRim } from "./Prehistoric";
 import { Pond, WildGround } from "./Wild";
 import TownGround from "./TownGround";
@@ -202,7 +202,32 @@ function spots(seed: number, count: number, minScale: number, maxScale: number, 
   return out;
 }
 
-/** Grass clumps, bushes and a few flowers across the lawn (instanced, no halftone). */
+// What grows in each size of door pot: the soil's height above the ground, how far from the centre the blooms
+// stand, and the size and number of the plants.
+const POTS = {
+  "pot-large": { soil: 0.24, ring: 0.24, leaves: 2.1, bloom: 2.5, blooms: 6 },
+  "pot-small": { soil: 0.44, ring: 0.14, leaves: 1.4, bloom: 1.9, blooms: 4 },
+};
+
+/** A leafy mound in every pot, ringed with blooms in alternating colours. */
+function potPlants() {
+  const rnd = seeded(71);
+  const out: Record<"bush" | "yellow" | "purple", PlantSpot[]> = { bush: [], yellow: [], purple: [] };
+  for (const { kind, at: [x, z] } of TOWN.props) {
+    if (kind !== "pot-large" && kind !== "pot-small") continue;
+    const p = POTS[kind];
+    const start = rnd() * Math.PI * 2;
+    out.bush.push([x, z, start, p.leaves, p.soil]);
+    for (let k = 0; k < p.blooms; k++) {
+      const a = start + (k / p.blooms) * Math.PI * 2;
+      const spot: PlantSpot = [x + Math.cos(a) * p.ring, z + Math.sin(a) * p.ring, rnd() * Math.PI * 2, p.bloom * (0.85 + rnd() * 0.3), p.soil];
+      out[k % 2 ? "yellow" : "purple"].push(spot);
+    }
+  }
+  return out;
+}
+
+/** Grass clumps, bushes and a few flowers across the lawn and in the door pots (instanced, no halftone). */
 function Lawn({ grass, bush, yellow, purple }: Record<"grass" | "bush" | "yellow" | "purple", MeshStandardMaterial>) {
   const fl = WORLD.flora;
   const prehistoric = useMemo(() => fl && {
@@ -216,12 +241,15 @@ function Lawn({ grass, bush, yellow, purple }: Record<"grass" | "bush" | "yellow
   // Grass blades and flowers are too fine to read from above.
   const fine = useRef<Group>(null);
   useFrame(() => { if (fine.current) fine.current.visible = viewState.blend < 0.5; });
-  const layout = useMemo(() => ({
-    grass: spots(11, 1400, 1.0, 1.7),
-    bush: spots(37, 50, 1.6, 2.4),
-    yellow: spots(41, 60, 1.6, 2.2),
-    purple: spots(53, 60, 1.6, 2.2),
-  }), []);
+  const layout = useMemo(() => {
+    const pots = potPlants();
+    return {
+      grass: spots(11, 1400, 1.0, 1.7),
+      bush: [...spots(37, 50, 1.6, 2.4), ...pots.bush],
+      yellow: [...spots(41, 60, 1.6, 2.2), ...pots.yellow],
+      purple: [...spots(53, 60, 1.6, 2.2), ...pots.purple],
+    };
+  }, []);
   if (prehistoric) return <JurassicLawn layout={prehistoric} />;
   return (
     <>
